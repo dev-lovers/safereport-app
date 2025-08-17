@@ -4,35 +4,57 @@
 
 # SafeReport
 
-Aplicativo de denúncias seguras, anônimas e com geolocalização, desenvolvido em React Native com Expo.  
-Este projeto faz parte de um programa de extensão universitária do curso de Ciência da Computação da Unijorge, com foco em **cibersegurança urbana** e alinhamento aos Objetivos de Desenvolvimento Sustentável (ODS 11 e 16).
+Aplicativo de **segurança urbana** desenvolvido em **React Native** com **Expo**. Centraliza o **registro de ocorrências via SINESP (Delegacia Virtual)**, o **mapeamento de incidentes** com base na geolocalização e o **traçado de rotas com contexto de risco**, com possibilidade de **análises por IA** em etapas futuras.
 
-## 📱 Funcionalidades previstas
+> **Aviso legal:** Não há afiliação com o SINESP/Delegacia Virtual nem com o Fogo Cruzado. Respeite os termos de uso e políticas de dados dessas plataformas.
 
-- Envio de denúncias de forma anônima
-- Captura de geolocalização do usuário
-- Criptografia de ponta a ponta para proteção dos dados
-- Interface acessível e simples para uso comunitário
-- Notificações push com controle de permissão pelo usuário
-- Exibição de **mapa interativo com ocorrências de violência** via [API Fogo Cruzado](https://api.fogocruzado.org.br)
+## 📚 Sumário
 
-## 🛠️ Tecnologias
+- [📱 Funcionalidades previstas](#funcionalidades)
+- [🛠️ Tecnologias](#tecnologias)
+- [🧩 Plataformas e ambiente](#platforms)
+- [⚙️ Variáveis de ambiente](#env)
+- [🔧 Configuração manual após `expo prebuild`](#android-config)
+- [🚀 Como executar](#como-executar)
+- [🔗 Repositório](#repositorio)
+- [🧠 Observações técnicas](#observacoes-tecnicas)
+- [📄 Licença](#licenca)
+- [👥 Autores](#autores)
 
-- React Native + Expo
-- React Navigation (bottom tabs + native stack)
-- Context API com tipagem e persistência
-- React Native Paper (UI)
-- TypeScript
-- AsyncStorage e SecureStore
-- Expo Location, Camera, Media Library, Notifications
-- Axios + API externa (Fogo Cruzado)
-- React Native Maps (visualização geográfica)
+## 📱 Funcionalidades previstas <a id="funcionalidades"></a>
 
-## ⚙️ Variáveis de ambiente
+- **Registro de ocorrências via SINESP (Delegacia Virtual)** integrado no app por WebView. _Anonimato quando disponível na plataforma oficial._
+- **Geolocalização** do usuário para consulta e filtragem de incidentes.
+- **Mapa interativo** com ocorrências de violência a partir da [API Fogo Cruzado](https://api.fogocruzado.org.br), com filtros de raio, período e tipo.
+- **Rotas com contexto de segurança:** visualização das ocorrências ao longo do trajeto.
+- **Interface acessível e objetiva** para uso comunitário.
+- _(Em estudo)_ **Criptografia de ponta a ponta** para dados sensíveis e **armazenamento mínimo** no dispositivo.
+- _(Em estudo)_ **Módulo de IA** para geração de **insights** a partir dos dados do Fogo Cruzado.
+
+## 🛠️ Tecnologias <a id="tecnologias"></a>
+
+- **React Native** + **Expo** (EAS/Dev Client)
+- **TypeScript**
+- **React Navigation** (native stack + bottom tabs)
+- **Context API** com tipagem e persistência (**AsyncStorage**); dados sensíveis em **Expo SecureStore**
+- **React Native Paper** (UI)
+- **react-native-webview** (integração com SINESP/Delegacia Virtual)
+- **Axios** para consumo da **API Fogo Cruzado**
+- **react-native-maps** (mapas) + Google Maps SDK
+- **Expo Location** (geolocalização) e **Notifications** (push/permissões)
+
+## 🧩 Plataformas e ambiente <a id="platforms"></a>
+
+- **Plataforma alvo:** Android (inicialmente).
+- **Ambiente de desenvolvimento oficial:** Windows (10/11).
+- **Compatibilidade planejada:** iOS/macOS (futuro).
+- **Observação:** As instruções abaixo consideram Android/Windows. Veja a seção [Configuração manual](#android-config) para ajustes após o `prebuild`.
+
+## ⚙️ Variáveis de ambiente <a id="env"></a>
 
 Este projeto utiliza variáveis de ambiente para lidar com credenciais sensíveis de APIs externas.
 
-### Como configurar:
+### Como configurar
 
 1. **Crie um ambiente com variáveis no EAS:**
 
@@ -46,48 +68,47 @@ eas env:create
 eas env:pull --environment development
 ```
 
-Isso irá gerar automaticamente um arquivo `.env.local` na raiz do projeto com o conteúdo do ambiente de desenvolvimento.
+Isso irá gerar automaticamente um arquivo **`.env.local`** na raiz do projeto com o conteúdo do ambiente de desenvolvimento.
 
 > ⚠️ O arquivo `.env.local` é ignorado pelo Git e **não deve ser versionado**.
 
-## 🔧 Configuração manual após `npx expo prebuild --clean`
+## 🔧 Configuração manual após `expo prebuild` <a id="android-config"></a>
 
-Após gerar a pasta `android/`, você **precisará aplicar algumas modificações obrigatórias** para que o projeto funcione corretamente:
+Após gerar a pasta `android/` (**`npx expo prebuild --clean`**), aplique as modificações abaixo para que o projeto funcione corretamente:
 
-### 1. `android/app/build.gradle`
+### 1) `android/app/build.gradle`
 
-Abra o arquivo e:
+- **Adicionar dependências do Firebase**:
 
-- **Adicione as dependências do Firebase**:
+```groovy
+dependencies {
+  implementation platform('com.google.firebase:firebase-bom:33.15.0')
+  implementation 'com.google.firebase:firebase-analytics'
+}
+```
 
-  ```groovy
-  dependencies {
-    implementation platform('com.google.firebase:firebase-bom:33.15.0')
-    implementation 'com.google.firebase:firebase-analytics'
+- **Adicionar o plugin do Google Services** (no fim do arquivo):
+
+```groovy
+apply plugin: 'com.google.gms.google-services'
+```
+
+- **Garantir `signingConfigs.debug`**:
+
+```groovy
+signingConfigs {
+  debug {
+    storeFile file('debug.keystore')
+    storePassword 'android'
+    keyAlias 'androiddebugkey'
+    keyPassword 'android'
   }
-  ```
+}
+```
 
-- **Adicione o plugin do Google Services** (no fim do arquivo):
+### 2) `android/build.gradle`
 
-  ```groovy
-  apply plugin: 'com.google.gms.google-services'
-  ```
-
-- **Verifique se a `signingConfigs.debug` existe**:
-  ```groovy
-  signingConfigs {
-    debug {
-      storeFile file('debug.keystore')
-      storePassword 'android'
-      keyAlias 'androiddebugkey'
-      keyPassword 'android'
-    }
-  }
-  ```
-
-### 2. `android/build.gradle`
-
-⚠️ Este arquivo não precisa de modificações no momento, **desde que a versão `com.google.gms:google-services` seja compatível (`4.4.x`)**.
+Este arquivo não precisa de modificações **desde que** a versão do Google Services seja compatível (`4.4.x`).
 
 Se necessário, atualize:
 
@@ -95,78 +116,61 @@ Se necessário, atualize:
 classpath 'com.google.gms:google-services:4.4.2'
 ```
 
-### 3. `android/local.properties`
+### 3) `android/local.properties`
 
-Esse arquivo é **obrigatório para builds locais**. Crie-o na raiz da pasta `android/` com o seguinte conteúdo (exemplo para Windows):
+Arquivo **obrigatório para builds locais**. Crie-o na raiz de `android/` (exemplo Windows):
 
 ```properties
-sdk.dir=C:\\Users\\SEU_USUARIO\\AppData\\Local\\Android\\Sdk
+sdk.dir=C:\Users\SEU_USUARIO\AppData\Local\Android\Sdk
 ```
 
-📌 Esse arquivo **não deve ser versionado**.
+> Este arquivo **não deve ser versionado**.
 
-## 🚀 Como executar
+## 🚀 Como executar <a id="como-executar"></a>
 
-1. **Clone o repositório**
+1. **Clonar o repositório**
 
 ```bash
 git clone https://github.com/dev-lovers/safereport-app.git
 cd safereport-app
 ```
 
-2. **Instale as dependências**
+2. **Instalar dependências**
 
 ```bash
 npm install
 ```
 
-3. **Crie os arquivos de configuração sensíveis (não versionados):**
+3. **Criar arquivos de configuração sensíveis (não versionados)**
 
-- `.env.local` → [Variáveis de ambiente](#⚙️-variáveis-de-ambiente)
-- `android/` → [Configuração manual](#🔧-configuração-manual-após-npx-expo-prebuild--clean)
+- `.env.local` → [Variáveis de ambiente](#env)
+- `android/` → [Configuração manual](#android-config)
 
-4. **Execute em um dispositivo físico** (obrigatório para notificações push)
+4. **Executar em dispositivo físico** (obrigatório para notificações push)
 
 ```bash
 npm run android
 ```
 
-## 📲 Testar envio de notificação manual (via CURL)
+## 🔗 Repositório <a id="repositorio"></a>
 
-```bash
-curl -X POST https://exp.host/--/api/v2/push/send \
-  -H "Content-Type: application/json" \
-  -d '{
-    "to": "ExpoPushToken[SEU_TOKEN]",
-    "title": "🔔 Notificação de Teste",
-    "body": "Seu push está funcionando corretamente!",
-    "sound": "default"
-  }'
-```
+Acesse: **[https://github.com/dev-lovers/safereport-app](https://github.com/dev-lovers/safereport-app)**
 
-## 🔗 Repositório
-
-Acesse diretamente: [github.com/dev-lovers/safereport-app](https://github.com/dev-lovers/safereport-app)
-
-## 🧠 Observações técnicas
+## 🧠 Observações técnicas <a id="observacoes-tecnicas"></a>
 
 - Arquitetura escalável com separação de contexto por domínio
 - Navegação desacoplada e tipada
 - Modularização por funcionalidade (pasta `screens/`)
 - Alias de paths configurado via `tsconfig.json` e `babel.config.js`
-- Integração com Firebase usando FCM V1
-- Integração com API Fogo Cruzado para visualização de ocorrências georreferenciadas
-- Tokens de acesso autenticados dinamicamente via JWT
-- Notificações compatíveis apenas com dispositivo físico
+- Integração com Firebase usando **FCM V1**
+- Integração com **API Fogo Cruzado** para visualização de ocorrências georreferenciadas
+- **Notificações** compatíveis apenas com **dispositivo físico**
 
-## 📄 Licença
+## 📄 Licença <a id="licenca"></a>
 
-Projeto acadêmico sem fins lucrativos. Direitos reservados à equipe de desenvolvimento.
+Projeto **acadêmico** sem fins lucrativos. Direitos reservados à equipe de desenvolvimento.
 
----
+## 👥 Autores <a id="autores"></a>
 
-**Desenvolvido por:**  
-Cláudio Zicri Santos da Silva  
-Filipe Asaf Mota Mendes  
-Joshua Strauch Costa Britto  
-Rafael Sampaio de Jesus
+- **Rafael Sampaio de Jesus**
+- **Taciano Santos da Hora**
