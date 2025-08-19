@@ -121,7 +121,7 @@ classpath 'com.google.gms:google-services:4.4.2'
 Arquivo **obrigatório para builds locais**. Crie-o na raiz de `android/` (exemplo Windows):
 
 ```properties
-sdk.dir=C:\Users\SEU_USUARIO\AppData\Local\Android\Sdk
+sdk.dir=C:\\Users\\SEU_USUARIO\\AppData\\Local\\Android\\Sdk
 ```
 
 > Este arquivo **não deve ser versionado**.
