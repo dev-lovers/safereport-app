@@ -6,6 +6,7 @@ export type HomeStackParamList = {
 
 export type MapStackParamList = {
   MapScreen: undefined;
+  DirectionsScreen: undefined;
 };
 
 export type ReportStackParamList = {

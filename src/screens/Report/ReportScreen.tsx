@@ -1,16 +1,10 @@
-import { ReportStackParamList, RootTabParamList } from '@navigation/types';
-import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { CompositeScreenProps } from '@react-navigation/native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { ReportStackScreenProps } from '@navigation/stacks/ReportStack';
 import React, { useEffect, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { Appbar, useTheme } from 'react-native-paper';
 import { WebView } from 'react-native-webview';
 
-export type Props = CompositeScreenProps<
-  NativeStackScreenProps<ReportStackParamList, 'ReportScreen'>,
-  BottomTabScreenProps<RootTabParamList>
->;
+type Props = ReportStackScreenProps<'ReportScreen'>;
 
 export default function ReportScreen({ navigation }: Props) {
   const { colors } = useTheme();
@@ -25,8 +19,7 @@ export default function ReportScreen({ navigation }: Props) {
       webRef.current?.goBack();
       return true;
     }
-    navigation.goBack();
-    return true;
+    return false;
   };
 
   useEffect(() => {
@@ -37,7 +30,7 @@ export default function ReportScreen({ navigation }: Props) {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Appbar.Header mode="center-aligned" style={{ backgroundColor: colors.primary }}>
-        <Appbar.BackAction onPress={handleBack} color={colors.onPrimary} />
+        {canGoBack && <Appbar.BackAction onPress={handleBack} color={colors.onPrimary} />}
         <Appbar.Content
           title="Denúncia"
           titleStyle={{ textAlign: 'center', color: colors.onPrimary }}
@@ -57,10 +50,6 @@ export default function ReportScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-  },
+  container: { flex: 1 },
+  content: { flex: 1 },
 });

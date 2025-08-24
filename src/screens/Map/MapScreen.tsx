@@ -1,8 +1,10 @@
 import { OccurrenceMarker } from '@components/OccurrenceMarker/OccurrenceMarker';
 import { OccurrenceModal } from '@components/OccurrenceModal/OccurrenceModal';
 import { useAppContext } from '@context';
+import { MapStackScreenProps } from '@navigation/stacks/MapStack';
 import { getRecentOccurrencesByCoordinates } from '@services';
 import { Occurrence } from '@types';
+import * as Device from 'expo-device';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
@@ -18,6 +20,8 @@ import {
   useTheme,
 } from 'react-native-paper';
 
+type Props = MapStackScreenProps<'MapScreen'>;
+
 const mapDarkStyle = [
   { elementType: 'geometry', stylers: [{ color: '#212121' }] },
   { elementType: 'labels.icon', stylers: [{ visibility: 'on' }] },
@@ -29,7 +33,7 @@ const mapDarkStyle = [
   { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#000000' }] },
 ];
 
-export default function MapScreen() {
+export default function MapScreen({ navigation }: Props) {
   const { colors, dark } = useTheme();
   const { userLocation } = useAppContext();
 
@@ -103,6 +107,12 @@ export default function MapScreen() {
     }
   }, [userLocation]);
 
+  const navigateToDirections = () => {
+    navigation.navigate('DirectionsScreen');
+  };
+
+  const shouldShowZoomControls = Device.isDevice === false;
+
   const handleZoom = (delta: number) => {
     mapRef.current?.getCamera().then(camera => {
       if (camera.zoom !== undefined) {
@@ -164,21 +174,33 @@ export default function MapScreen() {
               onPress={() => mapRef.current?.animateToRegion(region, 1000)}
             />
             <IconButton
-              icon="plus"
+              icon="directions"
               mode="contained"
               size={28}
               containerColor={colors.primary}
               iconColor={colors.onPrimary}
-              onPress={() => handleZoom(1)}
+              onPress={() => navigateToDirections()}
             />
-            <IconButton
-              icon="minus"
-              mode="contained"
-              size={28}
-              containerColor={colors.primary}
-              iconColor={colors.onPrimary}
-              onPress={() => handleZoom(-1)}
-            />
+            {shouldShowZoomControls && (
+              <>
+                <IconButton
+                  icon="plus"
+                  mode="contained"
+                  size={28}
+                  containerColor={colors.primary}
+                  iconColor={colors.onPrimary}
+                  onPress={() => handleZoom(1)}
+                />
+                <IconButton
+                  icon="minus"
+                  mode="contained"
+                  size={28}
+                  containerColor={colors.primary}
+                  iconColor={colors.onPrimary}
+                  onPress={() => handleZoom(-1)}
+                />
+              </>
+            )}
           </View>
           <Portal>
             <Dialog visible={errorDialog.visible} onDismiss={hideError}>

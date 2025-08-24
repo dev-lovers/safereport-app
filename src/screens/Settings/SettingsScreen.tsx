@@ -1,12 +1,11 @@
 import { useNotificationsContext, usePreferencesContext } from '@context';
-import { ProfileStackParamList } from '@navigation/types';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { ProfileStackScreenProps } from '@navigation/stacks/ProfileStack';
 import { spacing } from '@theme/spacing';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Appbar, Divider, List, Switch, useTheme } from 'react-native-paper';
 
-type Props = NativeStackScreenProps<ProfileStackParamList, 'SettingsScreen'>;
+type Props = ProfileStackScreenProps<'SettingsScreen'>;
 
 export default function SettingsScreen({ navigation }: Props) {
   const { theme, toggleTheme } = usePreferencesContext();

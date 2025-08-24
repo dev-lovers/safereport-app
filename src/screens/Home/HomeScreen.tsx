@@ -22,7 +22,7 @@ export default function HomeScreen({ navigation }: Props) {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Appbar.Header mode="center-aligned" style={{ backgroundColor: colors.primary }}>
         <Appbar.Content
-          title="SafeReport"
+          title="Home"
           titleStyle={{ textAlign: 'center', color: colors.onPrimary }}
         />
       </Appbar.Header>
