@@ -1,4 +1,4 @@
-export interface Incident {
+export interface Occurrence {
   id: string;
   documentNumber: number;
   address: string;

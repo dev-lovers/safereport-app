@@ -4,7 +4,7 @@
 
 # SafeReport
 
-Aplicativo de **segurança urbana** desenvolvido em **React Native** com **Expo**. Centraliza o **registro de ocorrências via SINESP (Delegacia Virtual)**, o **mapeamento de incidentes** com base na geolocalização e o **traçado de rotas com contexto de risco**, com possibilidade de **análises por IA** em etapas futuras.
+Aplicativo de **segurança urbana** desenvolvido em **React Native** com **Expo**. Centraliza o **registro de ocorrências via SINESP (Delegacia Virtual)**, o **mapeamento de ocorrências** com base na geolocalização e o **traçado de rotas com contexto de risco**, com possibilidade de **análises por IA** em etapas futuras.
 
 > **Aviso legal:** Não há afiliação com o SINESP/Delegacia Virtual nem com o Fogo Cruzado. Respeite os termos de uso e políticas de dados dessas plataformas.
 
@@ -24,7 +24,7 @@ Aplicativo de **segurança urbana** desenvolvido em **React Native** com **Expo*
 ## 📱 Funcionalidades previstas <a id="funcionalidades"></a>
 
 - **Registro de ocorrências via SINESP (Delegacia Virtual)** integrado no app por WebView. _Anonimato quando disponível na plataforma oficial._
-- **Geolocalização** do usuário para consulta e filtragem de incidentes.
+- **Geolocalização** do usuário para consulta e filtragem de ocorrências.
 - **Mapa interativo** com ocorrências de violência a partir da [API Fogo Cruzado](https://api.fogocruzado.org.br), com filtros de raio, período e tipo.
 - **Rotas com contexto de segurança:** visualização das ocorrências ao longo do trajeto.
 - **Interface acessível e objetiva** para uso comunitário.

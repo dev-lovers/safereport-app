@@ -1,4 +1,4 @@
-import { Incident } from '@types';
+import { Occurrence } from '@types';
 import axios from 'axios';
 import Constants from 'expo-constants';
 
@@ -78,11 +78,11 @@ async function getApiInstance() {
   });
 }
 
-export async function getRecentIncidentsByCoordinates(
+export async function getRecentOccurrencesByCoordinates(
   lat: number,
   lng: number,
   daysAgo: number = 90,
-): Promise<Incident[]> {
+): Promise<Occurrence[]> {
   try {
     const api = await getApiInstance();
 
@@ -116,7 +116,7 @@ export async function getRecentIncidentsByCoordinates(
       },
     });
 
-    return response.data.data as Incident[];
+    return response.data.data as Occurrence[];
   } catch (error) {
     console.error('Erro ao buscar ocorrências recentes:', error);
     throw error;

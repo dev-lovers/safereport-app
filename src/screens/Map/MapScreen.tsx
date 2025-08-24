@@ -1,12 +1,22 @@
-import { IncidentMarker } from '@components/IncidentMarker/IncidentMarker';
-import { IncidentModal } from '@components/IncidentModal/IncidentModal';
+import { OccurrenceMarker } from '@components/OccurrenceMarker/OccurrenceMarker';
+import { OccurrenceModal } from '@components/OccurrenceModal/OccurrenceModal';
 import { useAppContext } from '@context';
-import { getRecentIncidentsByCoordinates } from '@services';
-import { Incident } from '@types';
+import { getRecentOccurrencesByCoordinates } from '@services';
+import { Occurrence } from '@types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
-import { Appbar, IconButton, Modal, Portal, useTheme } from 'react-native-paper';
+import {
+  ActivityIndicator,
+  Appbar,
+  Button,
+  Dialog,
+  IconButton,
+  Modal,
+  Portal,
+  Text,
+  useTheme,
+} from 'react-native-paper';
 
 const mapDarkStyle = [
   { elementType: 'geometry', stylers: [{ color: '#212121' }] },
@@ -23,11 +33,24 @@ export default function MapScreen() {
   const { colors, dark } = useTheme();
   const { userLocation } = useAppContext();
 
-  const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [occurrences, setOccurrences] = useState<Occurrence[]>([]);
   const [loading, setLoading] = useState(true);
   const [mapReady, setMapReady] = useState(false);
-  const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
+  const [selectedOccurrence, setSelectedOccurrence] = useState<Occurrence | null>(null);
   const mapRef = useRef<MapView>(null);
+  const [errorDialog, setErrorDialog] = useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+  }>({
+    visible: false,
+    title: '',
+    message: '',
+  });
+
+  const showError = (title: string, message: string) =>
+    setErrorDialog({ visible: true, title, message });
+  const hideError = () => setErrorDialog(prev => ({ ...prev, visible: false }));
 
   const showMap = !!userLocation && !loading;
 
@@ -41,30 +64,30 @@ export default function MapScreen() {
     [userLocation],
   );
 
-  const fetchIncidents = useCallback(async () => {
+  const fetchOccurrences = useCallback(async () => {
     if (!userLocation) {
-      Alert.alert('Erro', 'Localização do usuário não disponível.');
+      showError('Alerta!', 'Localização do usuário não disponível.');
       return;
     }
 
     try {
-      const results = await getRecentIncidentsByCoordinates(
+      const results = await getRecentOccurrencesByCoordinates(
         userLocation.latitude,
         userLocation.longitude,
         90,
       );
-      setIncidents(results);
+      setOccurrences(results);
     } catch (error) {
       console.error('Erro ao buscar ocorrências:', error);
-      Alert.alert('Erro', 'Não foi possível carregar as ocorrências.');
+      showError('Alerta!', 'Não foi possível carregar as ocorrências.');
     } finally {
       setLoading(false);
     }
   }, [userLocation]);
 
   useEffect(() => {
-    fetchIncidents();
-  }, [fetchIncidents]);
+    fetchOccurrences();
+  }, [fetchOccurrences]);
 
   useEffect(() => {
     if (mapRef.current && userLocation) {
@@ -88,7 +111,7 @@ export default function MapScreen() {
     });
   };
 
-  const hideModal = () => setSelectedIncident(null);
+  const hideModal = () => setSelectedOccurrence(null);
 
   return (
     <View style={styles.container}>
@@ -123,11 +146,11 @@ export default function MapScreen() {
             zoomEnabled
             onMapReady={() => setMapReady(true)}
           >
-            {incidents.map(incident => (
-              <IncidentMarker
-                key={incident.id}
-                incident={incident}
-                onPress={() => setSelectedIncident(incident)}
+            {occurrences.map(occurrence => (
+              <OccurrenceMarker
+                key={occurrence.id}
+                occurrence={occurrence}
+                onPress={() => setSelectedOccurrence(occurrence)}
               />
             ))}
           </MapView>
@@ -158,12 +181,29 @@ export default function MapScreen() {
             />
           </View>
           <Portal>
+            <Dialog visible={errorDialog.visible} onDismiss={hideError}>
+              <Dialog.Title>{errorDialog.title}</Dialog.Title>
+              <Dialog.Content>
+                <Text>{errorDialog.message}</Text>
+              </Dialog.Content>
+              <Dialog.Actions>
+                <Button onPress={hideError}>OK</Button>
+                <Button
+                  onPress={() => {
+                    hideError();
+                    fetchOccurrences();
+                  }}
+                >
+                  Tentar novamente
+                </Button>
+              </Dialog.Actions>
+            </Dialog>
             <Modal
-              visible={!!selectedIncident}
+              visible={!!selectedOccurrence}
               onDismiss={hideModal}
               contentContainerStyle={styles.modal}
             >
-              {selectedIncident && <IncidentModal incident={selectedIncident} />}
+              {selectedOccurrence && <OccurrenceModal occurrence={selectedOccurrence} />}
             </Modal>
           </Portal>
         </>

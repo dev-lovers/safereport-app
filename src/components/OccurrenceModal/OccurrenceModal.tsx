@@ -1,5 +1,5 @@
 import { spacing } from '@theme/spacing';
-import { Incident, Victim } from '@types';
+import { Occurrence, Victim } from '@types';
 import React from 'react';
 import { Dimensions, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
@@ -50,23 +50,23 @@ function translate(value?: string | null): string {
   return value && map[value] ? map[value] : cleanValue(value);
 }
 
-export function IncidentModal({ incident }: { incident: Incident }) {
+export function OccurrenceModal({ occurrence }: { occurrence: Occurrence }) {
   const { colors } = useTheme();
 
   return (
     <View style={[styles.modalContent, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={{ paddingBottom: spacing.md }}>
         <Text variant="titleMedium" style={{ color: colors.onBackground, textAlign: 'center' }}>
-          {incident.contextInfo.mainReason.name}
+          {occurrence.contextInfo.mainReason.name}
         </Text>
         <Text variant="bodyMedium" style={{ color: colors.onBackground, textAlign: 'center' }}>
-          {incident.address}
+          {occurrence.address}
         </Text>
         <Text variant="bodyMedium" style={{ color: colors.onBackground, textAlign: 'center' }}>
-          Data: {new Date(incident.date).toLocaleDateString('pt-BR')}
+          Data: {new Date(occurrence.date).toLocaleDateString('pt-BR')}
         </Text>
-        {incident.victims.length > 0 ? (
-          incident.victims.map((victim: Victim, index: number) => (
+        {occurrence.victims.length > 0 ? (
+          occurrence.victims.map((victim: Victim, index: number) => (
             <View key={victim.id} style={{ marginTop: index > 0 ? spacing.md : spacing.sm }}>
               <Text variant="titleSmall" style={{ color: colors.onBackground }}>
                 🧍 Vítima {index + 1}:
