@@ -1,34 +1,54 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 
 import { AppTheme, PreferencesContextData } from '../types';
 
-const PreferencesContext = createContext<PreferencesContextData>({} as PreferencesContextData);
+const PreferencesContext = createContext<PreferencesContextData | null>(null);
 
 export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
   const [theme, setTheme] = useState<AppTheme>('light');
 
   useEffect(() => {
-    const loadPreferences = async () => {
-      const storedTheme = await AsyncStorage.getItem('theme');
-      if (storedTheme === 'dark' || storedTheme === 'light') {
-        setTheme(storedTheme);
+    (async () => {
+      try {
+        const storedTheme = await AsyncStorage.getItem('theme');
+        if (storedTheme === 'dark' || storedTheme === 'light') {
+          setTheme(storedTheme as AppTheme);
+        }
+      } catch (err) {
+        console.error('Erro ao carregar preferências:', err);
       }
-    };
-    loadPreferences();
+    })();
   }, []);
 
-  const toggleTheme = async () => {
+  const toggleTheme = useCallback(async () => {
     const newTheme: AppTheme = theme === 'light' ? 'dark' : 'light';
     setTheme(newTheme);
-    await AsyncStorage.setItem('theme', newTheme);
-  };
+    try {
+      await AsyncStorage.setItem('theme', newTheme);
+    } catch (err) {
+      console.error('Erro ao persistir tema:', err);
+    }
+  }, [theme]);
 
-  return (
-    <PreferencesContext.Provider value={{ theme, toggleTheme }}>
-      {children}
-    </PreferencesContext.Provider>
+  const value = useMemo<PreferencesContextData>(
+    () => ({ theme, toggleTheme }),
+    [theme, toggleTheme],
   );
+  return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 };
 
-export const usePreferencesContext = () => useContext(PreferencesContext);
+export function usePreferencesContext() {
+  const ctx = useContext(PreferencesContext);
+  if (!ctx)
+    throw new Error('usePreferencesContext deve ser usado dentro de um PreferencesProvider.');
+  return ctx;
+}

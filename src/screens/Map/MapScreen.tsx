@@ -1,6 +1,6 @@
 import { OccurrenceMarker } from '@components/OccurrenceMarker/OccurrenceMarker';
 import { OccurrenceModal } from '@components/OccurrenceModal/OccurrenceModal';
-import { useAppContext } from '@context';
+import { useAppContext, useFeedbackContext } from '@context';
 import { MapStackScreenProps } from '@navigation/stacks/MapStack';
 import { getRecentOccurrencesByCoordinates } from '@services';
 import { Occurrence } from '@types';
@@ -8,17 +8,7 @@ import * as Device from 'expo-device';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
-import {
-  ActivityIndicator,
-  Appbar,
-  Button,
-  Dialog,
-  IconButton,
-  Modal,
-  Portal,
-  Text,
-  useTheme,
-} from 'react-native-paper';
+import { ActivityIndicator, Appbar, IconButton, Modal, Portal, useTheme } from 'react-native-paper';
 
 type Props = MapStackScreenProps<'MapScreen'>;
 
@@ -36,25 +26,13 @@ const mapDarkStyle = [
 export default function MapScreen({ navigation }: Props) {
   const { colors, dark } = useTheme();
   const { userLocation } = useAppContext();
+  const feedback = useFeedbackContext();
 
   const [occurrences, setOccurrences] = useState<Occurrence[]>([]);
   const [loading, setLoading] = useState(true);
   const [mapReady, setMapReady] = useState(false);
   const [selectedOccurrence, setSelectedOccurrence] = useState<Occurrence | null>(null);
   const mapRef = useRef<MapView>(null);
-  const [errorDialog, setErrorDialog] = useState<{
-    visible: boolean;
-    title: string;
-    message: string;
-  }>({
-    visible: false,
-    title: '',
-    message: '',
-  });
-
-  const showError = (title: string, message: string) =>
-    setErrorDialog({ visible: true, title, message });
-  const hideError = () => setErrorDialog(prev => ({ ...prev, visible: false }));
 
   const showMap = !!userLocation && !loading;
 
@@ -70,7 +48,11 @@ export default function MapScreen({ navigation }: Props) {
 
   const fetchOccurrences = useCallback(async () => {
     if (!userLocation) {
-      showError('Alerta!', 'Localização do usuário não disponível.');
+      feedback.notify({
+        title: 'Localização indisponível',
+        message:
+          'Não foi possível obter sua localização. Verifique o GPS e as permissões de localização e tente novamente.',
+      });
       return;
     }
 
@@ -81,13 +63,31 @@ export default function MapScreen({ navigation }: Props) {
         90,
       );
       setOccurrences(results);
+
+      if (results.length === 0) {
+        feedback.toast({ message: 'Sem ocorrências recentes na sua região.' });
+      }
     } catch (error) {
       console.error('Erro ao buscar ocorrências:', error);
-      showError('Alerta!', 'Não foi possível carregar as ocorrências.');
+      feedback.notify({
+        title: 'Erro ao carregar ocorrências',
+        message:
+          'Não foi possível carregar as ocorrências. Verifique sua conexão e tente novamente.',
+        actions: [
+          { label: 'OK' },
+          {
+            label: 'Tentar novamente',
+            onPress: () => {
+              setLoading(true);
+              fetchOccurrences();
+            },
+          },
+        ],
+      });
     } finally {
       setLoading(false);
     }
-  }, [userLocation]);
+  }, [userLocation, feedback]);
 
   useEffect(() => {
     fetchOccurrences();
@@ -203,23 +203,6 @@ export default function MapScreen({ navigation }: Props) {
             )}
           </View>
           <Portal>
-            <Dialog visible={errorDialog.visible} onDismiss={hideError}>
-              <Dialog.Title>{errorDialog.title}</Dialog.Title>
-              <Dialog.Content>
-                <Text>{errorDialog.message}</Text>
-              </Dialog.Content>
-              <Dialog.Actions>
-                <Button onPress={hideError}>OK</Button>
-                <Button
-                  onPress={() => {
-                    hideError();
-                    fetchOccurrences();
-                  }}
-                >
-                  Tentar novamente
-                </Button>
-              </Dialog.Actions>
-            </Dialog>
             <Modal
               visible={!!selectedOccurrence}
               onDismiss={hideModal}

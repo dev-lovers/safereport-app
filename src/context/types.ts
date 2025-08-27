@@ -1,7 +1,7 @@
-export interface UserLocation {
+export type UserLocation = {
   latitude: number;
   longitude: number;
-}
+};
 
 export interface AppContextData {
   isLoading: boolean;
@@ -10,11 +10,11 @@ export interface AppContextData {
   fetchUserLocation: () => Promise<void>;
 }
 
-export interface User {
+export type User = {
   id: string;
   name: string;
   email: string;
-}
+};
 
 export interface AuthContextData {
   user: User | null;
@@ -23,6 +23,27 @@ export interface AuthContextData {
   loading: boolean;
   signIn: (token: string, user: User) => Promise<void>;
   signOut: () => Promise<void>;
+}
+
+export type FeedbackAction = {
+  label: string;
+  onPress?: () => void;
+};
+
+export type NotifyOptions = {
+  title: string;
+  message: string;
+  actions?: FeedbackAction[];
+};
+
+export type ToastOptions = {
+  message: string;
+  duration?: number;
+};
+
+export interface FeedbackContextData {
+  notify: (opts: NotifyOptions) => void;
+  toast: (opts: ToastOptions) => void;
 }
 
 export interface NotificationContextData {
@@ -41,13 +62,13 @@ export interface PreferencesContextData {
   toggleTheme: () => void;
 }
 
-export interface ReportDraft {
+export type ReportDraft = {
   title: string;
   description: string;
   mediaUri?: string;
   location?: UserLocation;
   timestamp: string;
-}
+};
 
 export interface ReportContextData {
   reportDraft: ReportDraft | null;

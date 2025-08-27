@@ -1,20 +1,30 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
-import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { AppContextData, UserLocation } from '../types';
 
-const AppContext = createContext<AppContextData>({} as AppContextData);
+const AppContext = createContext<AppContextData | null>(null);
 
 export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
+  const watchRef = useRef<Location.LocationSubscription | null>(null);
 
-  const fetchUserLocation = async () => {
+  const fetchUserLocation = useCallback(async () => {
     setIsLoading(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') throw new Error('Permissão de localização negada');
+      if (status !== 'granted') throw new Error('Permissão de localização negada.');
 
       const location = await Location.getCurrentPositionAsync({});
       const coords = {
@@ -28,60 +38,65 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const loadPersistedLocation = async () => {
+  const loadPersistedLocation = useCallback(async () => {
     const stored = await AsyncStorage.getItem('userLocation');
     if (stored) setUserLocation(JSON.parse(stored));
-  };
+  }, []);
 
   useEffect(() => {
     loadPersistedLocation();
     fetchUserLocation();
 
-    let subscription: Location.LocationSubscription;
-
     const startWatching = async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return;
+      try {
+        const { status } = await Location.getForegroundPermissionsAsync();
+        if (status !== 'granted') return;
 
-      subscription = await Location.watchPositionAsync(
-        {
-          accuracy: Location.Accuracy.High,
-          timeInterval: 5000,
-          distanceInterval: 10,
-        },
-        location => {
-          const coords = {
-            latitude: location.coords.latitude,
-            longitude: location.coords.longitude,
-          };
-          setUserLocation(coords);
-        },
-      );
+        const subscription = await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.High,
+            timeInterval: 5000,
+            distanceInterval: 10,
+          },
+          location => {
+            const coords = {
+              latitude: location.coords.latitude,
+              longitude: location.coords.longitude,
+            };
+            setUserLocation(coords);
+          },
+        );
+        watchRef.current = subscription;
+      } catch (err) {
+        console.error('Erro ao iniciar watch de localização:', err);
+      }
     };
 
     startWatching();
 
     return () => {
-      if (subscription) {
-        subscription.remove();
-      }
+      watchRef.current?.remove();
+      watchRef.current = null;
     };
-  }, []);
+  }, [loadPersistedLocation, fetchUserLocation]);
 
-  return (
-    <AppContext.Provider
-      value={{
-        isLoading,
-        userLocation,
-        setUserLocation,
-        fetchUserLocation,
-      }}
-    >
-      {children}
-    </AppContext.Provider>
+  const value = useMemo(
+    () => ({
+      isLoading,
+      userLocation,
+      setUserLocation,
+      fetchUserLocation,
+    }),
+    [isLoading, userLocation, fetchUserLocation],
   );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 };
 
-export const useAppContext = () => useContext(AppContext);
+export function useAppContext() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useAppContext deve ser usado dentro de um AppProvider.');
+  return ctx;
+}
