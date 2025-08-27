@@ -1,5 +1,5 @@
 import { createNativeStackNavigator, NativeStackScreenProps } from '@react-navigation/native-stack';
-import ReportScreen from '@screens/Report/ReportScreen';
+import { ReportScreen } from '@screens';
 import React from 'react';
 
 import { ReportStackParamList } from '../types';

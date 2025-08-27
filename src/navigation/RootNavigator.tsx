@@ -1,6 +1,6 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import AuthScreen from '@screens/Auth/AuthScreen';
+import { AuthScreen } from '@screens';
 import React from 'react';
 
 import TabNavigator from './index';

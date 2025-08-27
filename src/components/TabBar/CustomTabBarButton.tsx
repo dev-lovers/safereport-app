@@ -6,7 +6,7 @@ interface Props {
   onPress?: (event: GestureResponderEvent) => void;
 }
 
-export default function CustomTabBarButton({ children, onPress }: Props) {
+export function CustomTabBarButton({ children, onPress }: Props) {
   const scheme = useColorScheme();
 
   return (

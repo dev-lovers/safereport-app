@@ -1,4 +1,4 @@
-import CustomTabBarButton from '@components/TabBar/CustomTabBarButton';
+import { CustomTabBarButton } from '@components';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import React from 'react';
 import { useTheme } from 'react-native-paper';

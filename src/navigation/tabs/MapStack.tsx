@@ -1,6 +1,5 @@
 import { createNativeStackNavigator, NativeStackScreenProps } from '@react-navigation/native-stack';
-import DirectionsScreen from '@screens/Directions/DirectionsScreen';
-import MapScreen from '@screens/Map/MapScreen';
+import { DirectionsScreen, MapScreen } from '@screens';
 import React from 'react';
 
 import { MapStackParamList } from '../types';

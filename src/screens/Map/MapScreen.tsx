@@ -1,5 +1,4 @@
-import { OccurrenceMarker } from '@components/OccurrenceMarker/OccurrenceMarker';
-import { OccurrenceModal } from '@components/OccurrenceModal/OccurrenceModal';
+import { OccurrenceMarker, OccurrenceModal } from '@components';
 import { useAppContext, useFeedbackContext } from '@context';
 import { MapStackScreenProps } from '@navigation/stacks/MapStack';
 import { getRecentOccurrencesByCoordinates } from '@services';
