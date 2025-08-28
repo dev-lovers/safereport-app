@@ -3,124 +3,135 @@ import { useAppContext, useFeedbackContext } from '@context';
 import { MapStackScreenProps } from '@navigation/stacks/MapStack';
 import { getRecentOccurrencesByCoordinates } from '@services';
 import { Occurrence } from '@types';
-import * as Device from 'expo-device';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
-import { ActivityIndicator, Appbar, IconButton, Modal, Portal, useTheme } from 'react-native-paper';
+import { Appbar, FAB, IconButton, Modal, Portal, useTheme } from 'react-native-paper';
 
 type Props = MapStackScreenProps<'MapScreen'>;
 
-const mapDarkStyle = [
-  { elementType: 'geometry', stylers: [{ color: '#212121' }] },
-  { elementType: 'labels.icon', stylers: [{ visibility: 'on' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#757575' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#212121' }] },
-  { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#757575' }] },
-  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#2c2c2c' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#383838' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#000000' }] },
-];
-
 export default function MapScreen({ navigation }: Props) {
-  const { colors, dark } = useTheme();
+  const { colors } = useTheme();
   const { userLocation } = useAppContext();
   const feedback = useFeedbackContext();
 
-  const [occurrences, setOccurrences] = useState<Occurrence[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [mapReady, setMapReady] = useState(false);
-  const [selectedOccurrence, setSelectedOccurrence] = useState<Occurrence | null>(null);
   const mapRef = useRef<MapView>(null);
 
-  const showMap = !!userLocation && !loading;
+  const [occurrences, setOccurrences] = useState<Occurrence[]>([]);
+  const [markersLoading, setMarkersLoading] = useState(true);
+  const [mapReady, setMapReady] = useState(false);
+  const [selectedOccurrence, setSelectedOccurrence] = useState<Occurrence | null>(null);
+  const didCenterOnce = useRef(false);
+
+  const [currentRegion, setCurrentRegion] = useState<Region>({
+    latitude: -14.235004,
+    longitude: -51.92528,
+    latitudeDelta: 25,
+    longitudeDelta: 25,
+  });
+
+  const shouldShowZoomControls = true;
+
+  const fallbackRegion: Region = useMemo(
+    () => ({
+      latitude: -14.235004,
+      longitude: -51.92528,
+      latitudeDelta: 25,
+      longitudeDelta: 25,
+    }),
+    [],
+  );
 
   const region: Region = useMemo(
     () => ({
-      latitude: userLocation?.latitude ?? 0,
-      longitude: userLocation?.longitude ?? 0,
+      latitude: userLocation?.latitude ?? fallbackRegion.latitude,
+      longitude: userLocation?.longitude ?? fallbackRegion.longitude,
       latitudeDelta: 0.08,
       longitudeDelta: 0.08,
     }),
-    [userLocation],
+    [userLocation, fallbackRegion.latitude, fallbackRegion.longitude],
   );
 
-  const fetchOccurrences = useCallback(async () => {
-    if (!userLocation) {
-      feedback.notify({
-        title: 'Localização indisponível',
-        message:
-          'Não foi possível obter sua localização. Verifique o GPS e as permissões de localização e tente novamente.',
-      });
-      return;
-    }
+  const initialRegion: Region = userLocation ? region : fallbackRegion;
 
-    try {
-      const results = await getRecentOccurrencesByCoordinates(
-        userLocation.latitude,
-        userLocation.longitude,
-        90,
-      );
-      setOccurrences(results);
+  useEffect(() => {
+    setCurrentRegion(initialRegion);
+  }, [initialRegion.latitude, initialRegion.longitude]);
 
-      if (results.length === 0) {
-        feedback.toast({ message: 'Sem ocorrências recentes na sua região.' });
-      }
-    } catch (error) {
-      console.error('Erro ao buscar ocorrências:', error);
-      feedback.notify({
-        title: 'Erro ao carregar ocorrências',
-        message:
-          'Não foi possível carregar as ocorrências. Verifique sua conexão e tente novamente.',
-        actions: [
-          { label: 'OK' },
-          {
-            label: 'Tentar novamente',
-            onPress: () => {
-              setLoading(true);
-              fetchOccurrences();
+  const fetchOccurrences = useCallback(
+    async (lat?: number, lng?: number) => {
+      const hasCenter = lat != null && lng != null;
+      if (!hasCenter && !userLocation) return;
+
+      const latitude = hasCenter ? lat! : userLocation!.latitude;
+      const longitude = hasCenter ? lng! : userLocation!.longitude;
+
+      setMarkersLoading(true);
+      try {
+        const results = await getRecentOccurrencesByCoordinates(latitude, longitude, 90);
+        setOccurrences(results);
+      } catch (error) {
+        feedback.notify({
+          title: 'Falha ao carregar ocorrências',
+          message: 'Verifique sua conexão e tente novamente.',
+          actions: [
+            { label: 'OK' },
+            {
+              label: 'Tentar novamente',
+              onPress: () => fetchOccurrences(latitude, longitude),
             },
-          },
-        ],
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [userLocation, feedback]);
+          ],
+        });
+      } finally {
+        setMarkersLoading(false);
+      }
+    },
+    [feedback, userLocation],
+  );
 
   useEffect(() => {
     fetchOccurrences();
   }, [fetchOccurrences]);
 
   useEffect(() => {
-    if (mapRef.current && userLocation) {
-      mapRef.current.animateToRegion(
-        {
-          latitude: userLocation.latitude,
-          longitude: userLocation.longitude,
-          latitudeDelta: 0.08,
-          longitudeDelta: 0.08,
-        },
-        1000,
-      );
+    if (mapRef.current && userLocation && mapReady && !didCenterOnce.current) {
+      mapRef.current.animateToRegion(region, 1000);
+      didCenterOnce.current = true;
     }
-  }, [userLocation]);
+  }, [mapReady, region, userLocation]);
 
-  const navigateToDirections = () => {
+  const navigateToDirectionsScreen = () => {
     navigation.navigate('DirectionsScreen');
   };
 
-  const shouldShowZoomControls = Device.isDevice === false;
+  const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
-  const handleZoom = (delta: number) => {
-    mapRef.current?.getCamera().then(camera => {
-      if (camera.zoom !== undefined) {
-        mapRef.current?.animateCamera({ ...camera, zoom: camera.zoom + delta });
-      }
-    });
-  };
+  const handleZoom = useCallback(
+    (step: 1 | -1) => {
+      if (!mapRef.current) return;
+      const factor = step > 0 ? 0.5 : 2;
+      const next: Region = {
+        ...currentRegion,
+        latitudeDelta: clamp(currentRegion.latitudeDelta * factor, 0.002, 50),
+        longitudeDelta: clamp(currentRegion.longitudeDelta * factor, 0.002, 50),
+      };
+      mapRef.current.animateToRegion(next, 250);
+      setCurrentRegion(next);
+    },
+    [currentRegion],
+  );
 
-  const hideModal = () => setSelectedOccurrence(null);
+  const markersMemo = useMemo(
+    () =>
+      occurrences.map(occurrence => (
+        <OccurrenceMarker
+          key={String(occurrence.id)}
+          occurrence={occurrence}
+          onPress={() => setSelectedOccurrence(occurrence)}
+        />
+      )),
+    [occurrences],
+  );
 
   return (
     <View style={styles.container}>
@@ -130,88 +141,83 @@ export default function MapScreen({ navigation }: Props) {
           titleStyle={{ textAlign: 'center', color: colors.onPrimary }}
         />
       </Appbar.Header>
-      {!showMap ? (
-        <View style={[styles.center, { backgroundColor: colors.background }]}>
-          <ActivityIndicator size="large" color={colors.primary} />
+      <View style={styles.mapContainer}>
+        <MapView
+          ref={mapRef}
+          provider={PROVIDER_GOOGLE}
+          initialRegion={initialRegion}
+          showsUserLocation
+          showsMyLocationButton={false}
+          toolbarEnabled={false}
+          zoomEnabled
+          zoomControlEnabled={false}
+          onMapReady={() => setMapReady(true)}
+          onRegionChangeComplete={r => setCurrentRegion(r)}
+          style={styles.map}
+        >
+          {markersMemo}
+        </MapView>
+        <View style={styles.fabContainer}>
+          <FAB
+            disabled={markersLoading}
+            mode="flat"
+            icon="map-search"
+            label={markersLoading ? 'Buscando…' : 'Buscar nesta área'}
+            color={colors.primary}
+            style={{ backgroundColor: colors.background }}
+            onPress={() => fetchOccurrences(currentRegion.latitude, currentRegion.longitude)}
+          />
         </View>
-      ) : (
-        <>
-          {!mapReady && (
-            <View style={[styles.overlay, { backgroundColor: colors.background }]}>
-              <ActivityIndicator size="large" color={colors.primary} />
-            </View>
-          )}
-          <MapView
-            customMapStyle={dark ? mapDarkStyle : []}
-            initialRegion={region}
-            ref={mapRef}
-            followsUserLocation
-            provider={PROVIDER_GOOGLE}
-            showsUserLocation
-            showsMyLocationButton={false}
-            style={styles.map}
-            toolbarEnabled={false}
-            zoomControlEnabled={false}
-            zoomEnabled
-            onMapReady={() => setMapReady(true)}
-          >
-            {occurrences.map(occurrence => (
-              <OccurrenceMarker
-                key={occurrence.id}
-                occurrence={occurrence}
-                onPress={() => setSelectedOccurrence(occurrence)}
+        <View style={styles.controls}>
+          <IconButton
+            mode="contained"
+            size={28}
+            icon="crosshairs-gps"
+            iconColor={colors.onPrimary}
+            containerColor={colors.primary}
+            onPress={() => {
+              if (mapRef.current) mapRef.current.animateToRegion(region, 800);
+            }}
+          />
+          <IconButton
+            mode="contained"
+            size={28}
+            icon="directions"
+            iconColor={colors.onPrimary}
+            onPress={navigateToDirectionsScreen}
+            containerColor={colors.primary}
+          />
+          {shouldShowZoomControls && (
+            <>
+              <IconButton
+                mode="contained"
+                size={28}
+                icon="plus"
+                iconColor={colors.onPrimary}
+                containerColor={colors.primary}
+                onPress={() => handleZoom(1)}
               />
-            ))}
-          </MapView>
-          <View style={styles.controls}>
-            <IconButton
-              icon="crosshairs-gps"
-              mode="contained"
-              size={28}
-              containerColor={colors.primary}
-              iconColor={colors.onPrimary}
-              onPress={() => mapRef.current?.animateToRegion(region, 1000)}
-            />
-            <IconButton
-              icon="directions"
-              mode="contained"
-              size={28}
-              containerColor={colors.primary}
-              iconColor={colors.onPrimary}
-              onPress={() => navigateToDirections()}
-            />
-            {shouldShowZoomControls && (
-              <>
-                <IconButton
-                  icon="plus"
-                  mode="contained"
-                  size={28}
-                  containerColor={colors.primary}
-                  iconColor={colors.onPrimary}
-                  onPress={() => handleZoom(1)}
-                />
-                <IconButton
-                  icon="minus"
-                  mode="contained"
-                  size={28}
-                  containerColor={colors.primary}
-                  iconColor={colors.onPrimary}
-                  onPress={() => handleZoom(-1)}
-                />
-              </>
-            )}
-          </View>
-          <Portal>
-            <Modal
-              visible={!!selectedOccurrence}
-              onDismiss={hideModal}
-              contentContainerStyle={styles.modal}
-            >
-              {selectedOccurrence && <OccurrenceModal occurrence={selectedOccurrence} />}
-            </Modal>
-          </Portal>
-        </>
-      )}
+              <IconButton
+                mode="contained"
+                size={28}
+                icon="minus"
+                iconColor={colors.onPrimary}
+                containerColor={colors.primary}
+                onPress={() => handleZoom(-1)}
+              />
+            </>
+          )}
+        </View>
+      </View>
+      <Portal>
+        <Modal
+          visible={!!selectedOccurrence}
+          onDismiss={() => setSelectedOccurrence(null)}
+          contentContainerStyle={styles.modal}
+        >
+          {selectedOccurrence && <OccurrenceModal occurrence={selectedOccurrence} />}
+        </Modal>
+      </Portal>
     </View>
   );
 }
@@ -220,29 +226,23 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  mapContainer: {
+    flex: 1,
+    position: 'relative',
+  },
   map: {
     flex: 1,
   },
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  overlay: {
+  fabContainer: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 10,
+    top: 88,
+    alignSelf: 'center',
   },
   controls: {
     position: 'absolute',
-    bottom: 25,
-    right: 20,
-    gap: 10,
+    right: 16,
+    bottom: 24,
+    gap: 8,
   },
   modal: {
     backgroundColor: 'transparent',

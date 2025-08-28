@@ -43,19 +43,23 @@ export const FeedbackProvider = ({ children }: { children: ReactNode }) => {
     if (queueRef.current.length > 0) processQueue();
   }, [processQueue]);
 
-  const [snackbar, setSnackbar] = useState<{ visible: boolean; message: string; duration: number }>(
-    {
-      visible: false,
-      message: '',
-      duration: 3000,
-    },
-  );
+  const [snackbar, setSnackbar] = useState<{
+    visible: boolean;
+    message: string;
+    duration: number;
+    action?: { label: string; onPress?: () => void };
+  }>({
+    visible: false,
+    message: '',
+    duration: 3000,
+  });
 
   const toast = useCallback((opts: ToastOptions) => {
     setSnackbar({
       visible: true,
       message: opts.message,
       duration: opts.duration ?? 3000,
+      action: opts.action ?? { label: 'Fechar' },
     });
   }, []);
 
@@ -92,6 +96,13 @@ export const FeedbackProvider = ({ children }: { children: ReactNode }) => {
         visible={snackbar.visible}
         onDismiss={() => setSnackbar(s => ({ ...s, visible: false }))}
         duration={snackbar.duration}
+        action={{
+          label: snackbar.action?.label ?? 'Fechar',
+          onPress: () => {
+            snackbar.action?.onPress?.();
+            setSnackbar(s => ({ ...s, visible: false }));
+          },
+        }}
       >
         {snackbar.message}
       </Snackbar>

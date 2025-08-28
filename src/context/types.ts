@@ -36,9 +36,12 @@ export type NotifyOptions = {
   actions?: FeedbackAction[];
 };
 
+export type ToastAction = { label: string; onPress?: () => void };
+
 export type ToastOptions = {
   message: string;
   duration?: number;
+  action?: ToastAction;
 };
 
 export interface FeedbackContextData {
