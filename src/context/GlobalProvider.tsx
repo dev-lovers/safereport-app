@@ -10,6 +10,7 @@ import {
   EventBusProvider,
   FeedbackBridge,
   FeedbackProvider,
+  LocationFeedbackWatcher,
   NotificationsProvider,
   PreferencesProvider,
   ReportProvider,
@@ -25,6 +26,7 @@ export default function GlobalProvider({ children }: { children: ReactNode }) {
             <ThemedShell>
               <FeedbackProvider>
                 <FeedbackBridge />
+                <LocationFeedbackWatcher />
                 <NotificationsProvider>
                   <ReportProvider>{children}</ReportProvider>
                 </NotificationsProvider>

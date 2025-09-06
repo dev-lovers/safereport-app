@@ -4,7 +4,7 @@ import { MapStackScreenProps } from '@navigation/stacks/MapStack';
 import { getRecentOccurrencesByCoordinates } from '@services';
 import { Occurrence } from '@types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
 import { Appbar, FAB, IconButton, Modal, Portal, useTheme } from 'react-native-paper';
 
@@ -57,32 +57,6 @@ export default function MapScreen({ navigation }: Props) {
   useEffect(() => {
     setCurrentRegion(initialRegion);
   }, [initialRegion.latitude, initialRegion.longitude]);
-
-  useEffect(() => {
-    if (permissionStatus === 'denied') {
-      publish({
-        type: 'dialog',
-        title: 'Permissão de localização necessária',
-        message: 'Ative a localização nas configurações para ver ocorrências próximas.',
-        actions: [
-          { label: 'Agora não' },
-          { label: 'Abrir configurações', onPress: () => Linking.openSettings() },
-        ],
-      });
-      return;
-    }
-    if (!lastLocError) return;
-    if (lastLocError.code === 'UNAVAILABLE') {
-      publish({ type: 'toast', message: lastLocError.message });
-    } else if (lastLocError.code === 'UNKNOWN') {
-      publish({
-        type: 'dialog',
-        title: 'Falha ao obter localização',
-        message: lastLocError.message,
-        actions: [{ label: 'Tentar novamente', onPress: () => void fetchUserLocation() }],
-      });
-    }
-  }, [permissionStatus, lastLocError, publish, fetchUserLocation]);
 
   const fetchOccurrences = useCallback(
     async (lat?: number, lng?: number) => {
