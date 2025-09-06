@@ -9,7 +9,7 @@ import React, {
   useState,
 } from 'react';
 
-import { AppTheme, PreferencesContextData } from '../types';
+import { AppTheme, PreferencesContextData, Result } from '../types';
 
 const PreferencesContext = createContext<PreferencesContextData | null>(null);
 
@@ -24,18 +24,25 @@ export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
           setTheme(storedTheme as AppTheme);
         }
       } catch (err) {
-        console.error('Erro ao carregar preferências:', err);
+        if (__DEV__) console.error('Erro ao carregar preferências:', err);
       }
     })();
   }, []);
 
-  const toggleTheme = useCallback(async () => {
-    const newTheme: AppTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(newTheme);
+  const toggleTheme = useCallback(async (): Promise<Result<'PERSISTENCE'>> => {
+    const next: AppTheme = theme === 'light' ? 'dark' : 'light';
+    setTheme(next);
     try {
-      await AsyncStorage.setItem('theme', newTheme);
+      await AsyncStorage.setItem('theme', next);
+      return { ok: true };
     } catch (err) {
-      console.error('Erro ao persistir tema:', err);
+      if (__DEV__) console.error('Erro ao persistir tema:', err);
+
+      return {
+        ok: false,
+        code: 'PERSISTENCE',
+        message: 'Não foi possível salvar a preferência de tema.',
+      };
     }
   }, [theme]);
 

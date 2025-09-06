@@ -16,7 +16,7 @@ import React, {
 } from 'react';
 import { Linking, Platform } from 'react-native';
 
-import { useFeedbackContext } from '../feedback/FeedbackContext';
+import { usePublishEvent } from '../eventBus/EventBusContext';
 import { NotificationContextData } from '../types';
 
 const CHANNEL_ALERTS = 'sr-alerts';
@@ -25,11 +25,12 @@ const CHANNEL_MUTED = 'sr-muted';
 const NotificationContext = createContext<NotificationContextData | null>(null);
 
 export const NotificationsProvider = ({ children }: { children: ReactNode }) => {
-  const feedback = useFeedbackContext();
+  const publish = usePublishEvent();
 
   const [expoPushToken, setExpoPushToken] = useState<string | null>(null);
   const [lastNotification, setLastNotification] = useState<Notifications.Notification | null>(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [toggling, setToggling] = useState(false);
 
   const notificationListener = useRef<ReturnType<
     typeof Notifications.addNotificationReceivedListener
@@ -44,7 +45,7 @@ export const NotificationsProvider = ({ children }: { children: ReactNode }) => 
         const value = await AsyncStorage.getItem('notificationsEnabled');
         if (value !== null) setNotificationsEnabled(value === 'true');
       } catch (err) {
-        console.error('Erro ao ler notificationsEnabled do AsyncStorage:', err);
+        if (__DEV__) console.error('Erro ao ler notificationsEnabled do AsyncStorage:', err);
       }
     })();
   }, []);
@@ -63,7 +64,7 @@ export const NotificationsProvider = ({ children }: { children: ReactNode }) => 
         importance: Notifications.AndroidImportance.NONE,
       });
     } catch (err) {
-      console.error('Erro ao garantir canais de notificação (Android):', err);
+      if (__DEV__) console.error('Erro ao garantir canais de notificação (Android):', err);
     }
   }, []);
 
@@ -75,7 +76,8 @@ export const NotificationsProvider = ({ children }: { children: ReactNode }) => 
     if (expoPushToken) return expoPushToken;
 
     if (!Device.isDevice) {
-      feedback.notify({
+      publish({
+        type: 'dialog',
         title: 'Notificações indisponíveis',
         message: 'O recebimento de notificações funciona apenas em dispositivos físicos.',
       });
@@ -91,7 +93,8 @@ export const NotificationsProvider = ({ children }: { children: ReactNode }) => 
     }
 
     if (finalStatus !== 'granted') {
-      feedback.notify({
+      publish({
+        type: 'dialog',
         title: 'Permissão de notificações negada',
         message:
           'Para receber alertas, permita notificações do SafeReport nas configurações do sistema.',
@@ -109,13 +112,13 @@ export const NotificationsProvider = ({ children }: { children: ReactNode }) => 
       if (!projectId) throw new Error('Project ID não encontrado.');
 
       const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
-      console.log('[ExpoPushToken]', tokenData.data);
+      if (__DEV__) console.log('[ExpoPushToken]', tokenData.data);
       return tokenData.data;
     } catch (error) {
-      console.error('Erro ao obter token de push:', error);
+      if (__DEV__) console.error('Erro ao obter token de push:', error);
       return null;
     }
-  }, [expoPushToken, feedback]);
+  }, [expoPushToken, publish]);
 
   const requestPermission = useCallback(async (): Promise<boolean> => {
     if (expoPushToken) return true;
@@ -134,54 +137,91 @@ export const NotificationsProvider = ({ children }: { children: ReactNode }) => 
       }
       if (!notificationsEnabled) return;
 
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title,
-          body,
-          data,
-          ...(Platform.OS === 'android'
-            ? { channelId: notificationsEnabled ? CHANNEL_ALERTS : CHANNEL_MUTED }
-            : {}),
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-          seconds: 5,
-          repeats: false,
-        },
-      });
+      try {
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title,
+            body,
+            data,
+            ...(Platform.OS === 'android'
+              ? { channelId: notificationsEnabled ? CHANNEL_ALERTS : CHANNEL_MUTED }
+              : {}),
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+            seconds: 5,
+            repeats: false,
+          },
+        });
+      } catch (err) {
+        if (__DEV__) console.error('Erro ao agendar notificação:', err);
+
+        publish({ type: 'toast', message: 'Não foi possível agendar a notificação.' });
+      }
     },
-    [notificationsEnabled],
+    [notificationsEnabled, publish],
   );
 
   const toggleNotifications = useCallback(async (): Promise<void> => {
-    const newValue = !notificationsEnabled;
-    setNotificationsEnabled(newValue);
+    if (toggling) return;
+    setToggling(true);
+
     try {
-      await AsyncStorage.setItem('notificationsEnabled', JSON.stringify(newValue));
-    } catch (err) {
-      console.error('Erro ao persistir notificationsEnabled:', err);
-    }
+      const newValue = !notificationsEnabled;
+      setNotificationsEnabled(newValue);
 
-    if (!newValue) {
       try {
-        await Notifications.cancelAllScheduledNotificationsAsync();
+        await AsyncStorage.setItem('notificationsEnabled', JSON.stringify(newValue));
       } catch (err) {
-        console.error('Erro ao cancelar notificações agendadas:', err);
+        if (__DEV__) console.error('Erro ao persistir notificationsEnabled:', err);
       }
-      setExpoPushToken(null);
 
-      feedback.notify({
-        title: 'Notificações desativadas',
-        message:
-          'As notificações foram desativadas no app. Para bloquear totalmente no sistema, ajuste nas Configurações do Android.',
-        actions: [{ label: 'Abrir configurações', onPress: () => Linking.openSettings() }],
-      });
-    } else {
-      await ensureAndroidChannels();
-      const token = await registerForPushNotificationsAsync();
-      if (token) setExpoPushToken(token);
+      if (!newValue) {
+        try {
+          await Notifications.cancelAllScheduledNotificationsAsync();
+        } catch (err) {
+          if (__DEV__) console.error('Erro ao cancelar notificações agendadas:', err);
+        }
+        setExpoPushToken(null);
+
+        publish({
+          type: 'dialog',
+          title: 'Notificações desativadas',
+          message:
+            'As notificações foram desativadas no app. Para bloquear totalmente no sistema, ajuste nas Configurações do Android.',
+          actions: [{ label: 'Abrir configurações', onPress: () => Linking.openSettings() }],
+        });
+      } else {
+        await ensureAndroidChannels();
+        const token = await registerForPushNotificationsAsync();
+
+        if (token) {
+          setExpoPushToken(token);
+        } else {
+          setNotificationsEnabled(false);
+          try {
+            await AsyncStorage.setItem('notificationsEnabled', 'false');
+          } catch (err) {
+            if (__DEV__) console.error('Rollback notificationsEnabled=false falhou:', err);
+          }
+          publish({
+            type: 'dialog',
+            title: 'Permissão de notificações necessária',
+            message: 'Não foi possível habilitar notificações. Verifique as permissões do sistema.',
+            actions: [{ label: 'Abrir configurações', onPress: () => Linking.openSettings() }],
+          });
+        }
+      }
+    } finally {
+      setToggling(false);
     }
-  }, [notificationsEnabled, ensureAndroidChannels, registerForPushNotificationsAsync, feedback]);
+  }, [
+    toggling,
+    notificationsEnabled,
+    ensureAndroidChannels,
+    registerForPushNotificationsAsync,
+    publish,
+  ]);
 
   useEffect(() => {
     if (notificationsEnabled) {
@@ -195,7 +235,7 @@ export const NotificationsProvider = ({ children }: { children: ReactNode }) => 
 
       responseListener.current = Notifications.addNotificationResponseReceivedListener(response => {
         const data = response.notification.request.content.data;
-        console.log('Interação com notificação:', data);
+        if (__DEV__) console.log('Interação com notificação:', data);
       });
     }
 

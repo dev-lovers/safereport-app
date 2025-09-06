@@ -1,3 +1,4 @@
+import { useAuthContext, usePublishEvent } from '@context';
 import { RootStackParamList } from '@navigation/types';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { spacing } from '@theme/spacing';
@@ -9,18 +10,42 @@ type Props = NativeStackScreenProps<RootStackParamList, 'AuthScreen'>;
 
 export default function AuthScreen({ navigation }: Props) {
   const { colors } = useTheme();
+  const { signIn } = useAuthContext();
+  const publish = usePublishEvent();
+
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleAuth = () => {
-    if (!email.trim() || !password.trim()) return;
-    console.log(`${isLogin ? 'Login' : 'Cadastro'} realizado com:`, { email, password });
-    setEmail('');
-    setPassword('');
-    navigation.replace('Root', { screen: 'HomeStack', params: { screen: 'HomeScreen' } });
+  const handleAuth = async () => {
+    const trimmedEmail = email.trim();
+    const trimmedPass = password.trim();
+    if (!trimmedEmail || !trimmedPass) {
+      publish({ type: 'toast', message: 'Preencha e-mail e senha.' });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const token = `dev-${Date.now()}`;
+      const nameFromEmail = trimmedEmail.split('@')[0] || 'Usuário';
+      const res = await signIn(token, {
+        id: trimmedEmail,
+        name: nameFromEmail,
+        email: trimmedEmail,
+      });
+      if (!res.ok) {
+        publish({ type: 'dialog', title: 'Não foi possível entrar', message: res.message });
+        return;
+      }
+      publish({ type: 'toast', message: isLogin ? 'Login realizado' : 'Cadastro concluído' });
+      setEmail('');
+      setPassword('');
+      navigation.replace('Root', { screen: 'HomeStack', params: { screen: 'HomeScreen' } });
+    } finally {
+      setSubmitting(false);
+    }
   };
-
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Appbar.Header mode="center-aligned" style={{ backgroundColor: colors.primary }}>
@@ -63,7 +88,13 @@ export default function AuthScreen({ navigation }: Props) {
         <Button mode="contained" onPress={handleAuth} style={styles.button}>
           {isLogin ? 'Entrar' : 'Cadastrar'}
         </Button>
-        <Button mode="text" onPress={() => setIsLogin(!isLogin)} style={styles.toggleButton}>
+        <Button
+          mode="contained"
+          onPress={handleAuth}
+          style={styles.button}
+          loading={submitting}
+          disabled={submitting}
+        >
           {isLogin ? 'Criar uma conta' : 'Já tenho uma conta'}
         </Button>
       </View>

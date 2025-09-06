@@ -1,30 +1,31 @@
-import { useFeedbackContext, useNotificationsContext, usePreferencesContext } from '@context';
+import { useNotificationsContext, usePreferencesContext, usePublishEvent } from '@context';
 import { ProfileStackScreenProps } from '@navigation/stacks/ProfileStack';
 import { spacing } from '@theme/spacing';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Appbar, Divider, List, Switch, useTheme } from 'react-native-paper';
 
 type Props = ProfileStackScreenProps<'SettingsScreen'>;
 
 export default function SettingsScreen({ navigation }: Props) {
-  const feedback = useFeedbackContext();
-
+  const publish = usePublishEvent();
   const { theme, toggleTheme } = usePreferencesContext();
   const { notificationsEnabled, toggleNotifications } = useNotificationsContext();
   const { colors } = useTheme();
+
   const [togglingNotif, setTogglingNotif] = useState(false);
+  const [togglingTheme, setTogglingTheme] = useState(false);
+  const [pendingNotifToast, setPendingNotifToast] = useState<null | 'enable' | 'disable'>(null);
 
   const handleToggleNotifications = useCallback(async () => {
     const next = !notificationsEnabled;
     setTogglingNotif(true);
     try {
       await toggleNotifications();
-      feedback.toast({
-        message: next ? 'Notificações ativadas' : 'Notificações desativadas',
-      });
+      setPendingNotifToast(next ? 'enable' : 'disable');
     } catch (error) {
-      feedback.notify({
+      publish({
+        type: 'dialog',
         title: 'Falha ao atualizar notificações',
         message: 'Tente novamente ou verifique as permissões do sistema.',
         actions: [{ label: 'Tentar novamente', onPress: () => handleToggleNotifications() }],
@@ -32,17 +33,40 @@ export default function SettingsScreen({ navigation }: Props) {
     } finally {
       setTogglingNotif(false);
     }
-  }, [notificationsEnabled, toggleNotifications, feedback]);
+  }, [notificationsEnabled, toggleNotifications, publish]);
+
+  useEffect(() => {
+    if (!pendingNotifToast) return;
+    if (pendingNotifToast === 'enable' && notificationsEnabled) {
+      publish({ type: 'toast', message: 'Notificações ativadas' });
+      setPendingNotifToast(null);
+    } else if (pendingNotifToast === 'disable' && !notificationsEnabled) {
+      publish({ type: 'toast', message: 'Notificações desativadas' });
+      setPendingNotifToast(null);
+    }
+  }, [notificationsEnabled, pendingNotifToast, publish]);
 
   const a11yLabelTheme =
     theme === 'light' ? 'Alternar para tema escuro' : 'Alternar para tema claro';
 
-  const handleToggleTheme = useCallback(() => {
-    toggleTheme();
-    feedback.toast({
-      message: theme === 'light' ? 'Tema escuro ativado' : 'Tema claro ativado',
-    });
-  }, [toggleTheme, theme, feedback]);
+  const handleToggleTheme = useCallback(async () => {
+    if (togglingTheme) return;
+    setTogglingTheme(true);
+    try {
+      const next = theme === 'light' ? 'dark' : 'light';
+      const res = await toggleTheme();
+      if (res.ok) {
+        publish({
+          type: 'toast',
+          message: next === 'dark' ? 'Tema escuro ativado' : 'Tema claro ativado',
+        });
+      } else {
+        publish({ type: 'toast', message: res.message });
+      }
+    } finally {
+      setTogglingTheme(false);
+    }
+  }, [togglingTheme, theme, toggleTheme, publish]);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -60,6 +84,7 @@ export default function SettingsScreen({ navigation }: Props) {
           left={() => <List.Icon icon="theme-light-dark" color={colors.primary} />}
           right={() => (
             <Switch
+              disabled={togglingTheme}
               value={theme === 'dark'}
               onValueChange={handleToggleTheme}
               color={colors.primary}

@@ -9,7 +9,7 @@ import React, {
   useState,
 } from 'react';
 
-import { ReportContextData, ReportDraft } from '../types';
+import { ReportContextData, ReportDraft, Result } from '../types';
 
 const ReportContext = createContext<ReportContextData | null>(null);
 
@@ -20,15 +20,36 @@ export const ReportProvider = ({ children }: { children: ReactNode }) => {
     (async () => {
       try {
         const stored = await AsyncStorage.getItem('reportDraft');
-        if (stored) setReportDraft(JSON.parse(stored));
+        if (!stored) return;
+
+        const parsed = JSON.parse(stored) as Partial<ReportDraft>;
+        const valid =
+          parsed &&
+          typeof parsed.title === 'string' &&
+          typeof parsed.description === 'string' &&
+          (parsed.mediaUri === undefined || typeof parsed.mediaUri === 'string') &&
+          (parsed.location === undefined ||
+            (parsed.location &&
+              typeof parsed.location.latitude === 'number' &&
+              typeof parsed.location.longitude === 'number')) &&
+          typeof parsed.timestamp === 'string';
+
+        if (valid) {
+          setReportDraft(parsed as ReportDraft);
+        } else {
+          await AsyncStorage.removeItem('reportDraft');
+        }
       } catch (err) {
-        console.error('Erro ao carregar rascunho de relatório:', err);
+        if (__DEV__) console.error('Erro ao carregar rascunho de relatório:', err);
+        try {
+          await AsyncStorage.removeItem('reportDraft');
+        } catch {}
       }
     })();
   }, []);
 
   const updateReportDraft = useCallback(
-    async (data: Partial<ReportDraft>) => {
+    async (data: Partial<ReportDraft>): Promise<Result<'PERSISTENCE'>> => {
       const updated: ReportDraft = {
         title: data.title ?? reportDraft?.title ?? '',
         description: data.description ?? reportDraft?.description ?? '',
@@ -36,22 +57,37 @@ export const ReportProvider = ({ children }: { children: ReactNode }) => {
         location: data.location ?? reportDraft?.location,
         timestamp: new Date().toISOString(),
       };
+
       setReportDraft(updated);
       try {
         await AsyncStorage.setItem('reportDraft', JSON.stringify(updated));
+        return { ok: true };
       } catch (err) {
-        console.error('Erro ao persistir rascunho de relatório:', err);
+        if (__DEV__) console.error('Erro ao persistir rascunho de relatório:', err);
+
+        setReportDraft(reportDraft ?? null);
+        return {
+          ok: false,
+          code: 'PERSISTENCE',
+          message: 'Não foi possível salvar o rascunho no dispositivo.',
+        };
       }
     },
     [reportDraft],
   );
 
-  const clearReportDraft = useCallback(async () => {
+  const clearReportDraft = useCallback(async (): Promise<Result<'PERSISTENCE'>> => {
     setReportDraft(null);
     try {
       await AsyncStorage.removeItem('reportDraft');
+      return { ok: true };
     } catch (err) {
-      console.error('Erro ao limpar rascunho de relatório:', err);
+      if (__DEV__) console.error('Erro ao limpar rascunho de relatório:', err);
+      return {
+        ok: false,
+        code: 'PERSISTENCE',
+        message: 'Não foi possível limpar o rascunho do dispositivo.',
+      };
     }
   }, []);
 

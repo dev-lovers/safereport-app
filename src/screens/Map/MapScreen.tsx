@@ -1,10 +1,10 @@
 import { OccurrenceMarker, OccurrenceModal } from '@components';
-import { useAppContext, useFeedbackContext } from '@context';
+import { useAppContext, usePublishEvent } from '@context';
 import { MapStackScreenProps } from '@navigation/stacks/MapStack';
 import { getRecentOccurrencesByCoordinates } from '@services';
 import { Occurrence } from '@types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
 import { Appbar, FAB, IconButton, Modal, Portal, useTheme } from 'react-native-paper';
 
@@ -12,8 +12,8 @@ type Props = MapStackScreenProps<'MapScreen'>;
 
 export default function MapScreen({ navigation }: Props) {
   const { colors } = useTheme();
-  const { userLocation } = useAppContext();
-  const feedback = useFeedbackContext();
+  const { userLocation, permissionStatus, lastLocError, fetchUserLocation } = useAppContext();
+  const publish = usePublishEvent();
 
   const mapRef = useRef<MapView>(null);
 
@@ -58,6 +58,32 @@ export default function MapScreen({ navigation }: Props) {
     setCurrentRegion(initialRegion);
   }, [initialRegion.latitude, initialRegion.longitude]);
 
+  useEffect(() => {
+    if (permissionStatus === 'denied') {
+      publish({
+        type: 'dialog',
+        title: 'Permissão de localização necessária',
+        message: 'Ative a localização nas configurações para ver ocorrências próximas.',
+        actions: [
+          { label: 'Agora não' },
+          { label: 'Abrir configurações', onPress: () => Linking.openSettings() },
+        ],
+      });
+      return;
+    }
+    if (!lastLocError) return;
+    if (lastLocError.code === 'UNAVAILABLE') {
+      publish({ type: 'toast', message: lastLocError.message });
+    } else if (lastLocError.code === 'UNKNOWN') {
+      publish({
+        type: 'dialog',
+        title: 'Falha ao obter localização',
+        message: lastLocError.message,
+        actions: [{ label: 'Tentar novamente', onPress: () => void fetchUserLocation() }],
+      });
+    }
+  }, [permissionStatus, lastLocError, publish, fetchUserLocation]);
+
   const fetchOccurrences = useCallback(
     async (lat?: number, lng?: number) => {
       const hasCenter = lat != null && lng != null;
@@ -70,23 +96,25 @@ export default function MapScreen({ navigation }: Props) {
       try {
         const results = await getRecentOccurrencesByCoordinates(latitude, longitude, 90);
         setOccurrences(results);
+
+        if (results.length === 0) {
+          publish({ type: 'toast', message: 'Nenhuma ocorrência recente nesta área.' });
+        }
       } catch (error) {
-        feedback.notify({
+        publish({
+          type: 'dialog',
           title: 'Falha ao carregar ocorrências',
           message: 'Verifique sua conexão e tente novamente.',
           actions: [
             { label: 'OK' },
-            {
-              label: 'Tentar novamente',
-              onPress: () => fetchOccurrences(latitude, longitude),
-            },
+            { label: 'Tentar novamente', onPress: () => fetchOccurrences(latitude, longitude) },
           ],
         });
       } finally {
         setMarkersLoading(false);
       }
     },
-    [feedback, userLocation],
+    [publish, userLocation],
   );
 
   useEffect(() => {
@@ -175,7 +203,8 @@ export default function MapScreen({ navigation }: Props) {
             icon="crosshairs-gps"
             iconColor={colors.onPrimary}
             containerColor={colors.primary}
-            onPress={() => {
+            onPress={async () => {
+              await fetchUserLocation();
               if (mapRef.current) mapRef.current.animateToRegion(region, 800);
             }}
           />

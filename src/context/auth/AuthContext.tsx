@@ -9,7 +9,7 @@ import React, {
   useState,
 } from 'react';
 
-import { AuthContextData, User } from '../types';
+import { AuthContextData, Result, User } from '../types';
 
 const AuthContext = createContext<AuthContextData | null>(null);
 
@@ -27,12 +27,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           AsyncStorage.getItem('user'),
         ]);
         if (storedToken && storedUser) {
-          setAuthToken(storedToken);
-          setUser(JSON.parse(storedUser));
-          setIsAuthenticated(true);
+          try {
+            const parsed = JSON.parse(storedUser) as User;
+
+            if (parsed && typeof parsed.id === 'string') {
+              setAuthToken(storedToken);
+              setUser(parsed);
+              setIsAuthenticated(true);
+            } else {
+              await AsyncStorage.multiRemove(['authToken', 'user']);
+            }
+          } catch (e) {
+            if (__DEV__) console.error('Auth: JSON inválido em user:', e);
+            await AsyncStorage.multiRemove(['authToken', 'user']);
+          }
         }
       } catch (err) {
-        console.error('Erro ao carregar autenticação persistida:', err);
+        if (__DEV__) console.error('Erro ao carregar autenticação persistida:', err);
       } finally {
         setLoading(false);
       }
@@ -40,28 +51,45 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     loadStoredAuth();
   }, []);
 
-  const signIn = useCallback(async (token: string, userData: User) => {
-    setAuthToken(token);
-    setUser(userData);
-    setIsAuthenticated(true);
-    try {
-      await Promise.all([
-        AsyncStorage.setItem('authToken', token),
-        AsyncStorage.setItem('user', JSON.stringify(userData)),
-      ]);
-    } catch (err) {
-      console.error('Erro ao persistir dados de autenticação:', err);
-    }
-  }, []);
+  const signIn = useCallback(
+    async (token: string, userData: User): Promise<Result<'INVALID_INPUT' | 'PERSISTENCE'>> => {
+      if (!token || !userData?.id) {
+        return { ok: false, code: 'INVALID_INPUT', message: 'Credenciais inválidas.' };
+      }
+      setAuthToken(token);
+      setUser(userData);
+      setIsAuthenticated(true);
+      try {
+        await Promise.all([
+          AsyncStorage.setItem('authToken', token),
+          AsyncStorage.setItem('user', JSON.stringify(userData)),
+        ]);
+        return { ok: true };
+      } catch (err) {
+        if (__DEV__) console.error('Erro ao persistir dados de autenticação:', err);
+        setAuthToken(null);
+        setUser(null);
+        setIsAuthenticated(false);
+        return {
+          ok: false,
+          code: 'PERSISTENCE',
+          message: 'Falha ao salvar autenticação no dispositivo.',
+        };
+      }
+    },
+    [],
+  );
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (): Promise<Result<'PERSISTENCE'>> => {
     setAuthToken(null);
     setUser(null);
     setIsAuthenticated(false);
     try {
       await Promise.all([AsyncStorage.removeItem('authToken'), AsyncStorage.removeItem('user')]);
+      return { ok: true };
     } catch (err) {
-      console.error('Erro ao limpar dados de autenticação:', err);
+      if (__DEV__) console.error('Erro ao limpar dados de autenticação:', err);
+      return { ok: false, code: 'PERSISTENCE', message: 'Falha ao limpar dados locais.' };
     }
   }, []);
 

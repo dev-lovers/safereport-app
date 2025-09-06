@@ -4,7 +4,7 @@ import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { spacing } from '@theme/spacing';
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Appbar, Avatar, Button, Card, Text, useTheme } from 'react-native-paper';
 
@@ -16,7 +16,19 @@ type Props = CompositeScreenProps<
 export default function HomeScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const { user } = useAuthContext();
-  const { notificationsEnabled } = useNotificationsContext();
+  const { notificationsEnabled, toggleNotifications } = useNotificationsContext();
+
+  const [activatingNotif, setActivatingNotif] = useState(false);
+
+  const handleEnableNotifications = async () => {
+    if (activatingNotif) return;
+    setActivatingNotif(true);
+    try {
+      await toggleNotifications();
+    } finally {
+      setActivatingNotif(false);
+    }
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -50,9 +62,22 @@ export default function HomeScreen({ navigation }: Props) {
               Registrar denúncia
             </Button>
             {!notificationsEnabled && (
-              <Text variant="labelSmall" style={{ color: colors.error }}>
-                ⚠️ As notificações estão desativadas.
-              </Text>
+              <>
+                <Text
+                  variant="labelSmall"
+                  style={{ color: colors.error, marginBottom: spacing.xs }}
+                >
+                  ⚠️ As notificações estão desativadas.
+                </Text>
+                <Button
+                  mode="outlined"
+                  onPress={handleEnableNotifications}
+                  loading={activatingNotif}
+                  disabled={activatingNotif}
+                >
+                  Ativar notificações
+                </Button>
+              </>
             )}
           </Card.Content>
         </Card>

@@ -1,13 +1,40 @@
+export type BusEvent =
+  | {
+      type: 'toast';
+      message: string;
+      duration?: number;
+      action?: { label: string; onPress?: () => void };
+    }
+  | {
+      type: 'dialog';
+      title?: string;
+      message: string;
+      actions?: { label: string; onPress?: () => void }[];
+    };
+
+export type Handler = (e: BusEvent) => void;
+
+export interface EventBusContextData {
+  publish: (e: BusEvent) => void;
+  subscribe: (h: Handler) => () => void;
+}
+
 export type UserLocation = {
   latitude: number;
   longitude: number;
 };
 
+export type Result<Code extends string = string> =
+  | { ok: true }
+  | { ok: false; code: Code; message: string };
+
 export interface AppContextData {
   isLoading: boolean;
   userLocation: UserLocation | null;
-  setUserLocation: (location: UserLocation) => void;
-  fetchUserLocation: () => Promise<void>;
+  setUserLocation: React.Dispatch<React.SetStateAction<UserLocation | null>>;
+  fetchUserLocation: () => Promise<Result<'PERMISSION_DENIED' | 'UNKNOWN'>>;
+  permissionStatus: 'undetermined' | 'granted' | 'denied';
+  lastLocError: { code: 'PERMISSION_DENIED' | 'UNAVAILABLE' | 'UNKNOWN'; message: string } | null;
 }
 
 export type User = {
@@ -21,8 +48,8 @@ export interface AuthContextData {
   isAuthenticated: boolean;
   authToken: string | null;
   loading: boolean;
-  signIn: (token: string, user: User) => Promise<void>;
-  signOut: () => Promise<void>;
+  signIn: (token: string, user: User) => Promise<Result<'INVALID_INPUT' | 'PERSISTENCE'>>;
+  signOut: () => Promise<Result<'PERSISTENCE'>>;
 }
 
 export type FeedbackAction = {
@@ -62,7 +89,7 @@ export type AppTheme = 'light' | 'dark';
 
 export interface PreferencesContextData {
   theme: AppTheme;
-  toggleTheme: () => void;
+  toggleTheme: () => Promise<Result<'PERSISTENCE'>>;
 }
 
 export type ReportDraft = {
@@ -75,6 +102,6 @@ export type ReportDraft = {
 
 export interface ReportContextData {
   reportDraft: ReportDraft | null;
-  updateReportDraft: (data: Partial<ReportDraft>) => void;
-  clearReportDraft: () => void;
+  updateReportDraft: (data: Partial<ReportDraft>) => Promise<Result<'PERSISTENCE'>>;
+  clearReportDraft: () => Promise<Result<'PERSISTENCE'>>;
 }

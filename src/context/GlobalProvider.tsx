@@ -1,12 +1,14 @@
 import { getTheme } from '@theme';
 import { StatusBar } from 'expo-status-bar';
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useMemo } from 'react';
 import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
   AppProvider,
   AuthProvider,
+  EventBusProvider,
+  FeedbackBridge,
   FeedbackProvider,
   NotificationsProvider,
   PreferencesProvider,
@@ -16,30 +18,34 @@ import {
 
 export default function GlobalProvider({ children }: { children: ReactNode }) {
   return (
-    <AppProvider>
-      <AuthProvider>
-        <PreferencesProvider>
-          <ThemedShell>
-            <FeedbackProvider>
-              <NotificationsProvider>
-                <ReportProvider>{children}</ReportProvider>
-              </NotificationsProvider>
-            </FeedbackProvider>
-          </ThemedShell>
-        </PreferencesProvider>
-      </AuthProvider>
-    </AppProvider>
+    <EventBusProvider>
+      <AppProvider>
+        <AuthProvider>
+          <PreferencesProvider>
+            <ThemedShell>
+              <FeedbackProvider>
+                <FeedbackBridge />
+                <NotificationsProvider>
+                  <ReportProvider>{children}</ReportProvider>
+                </NotificationsProvider>
+              </FeedbackProvider>
+            </ThemedShell>
+          </PreferencesProvider>
+        </AuthProvider>
+      </AppProvider>
+    </EventBusProvider>
   );
 }
 
 function ThemedShell({ children }: { children: ReactNode }) {
   const { theme } = usePreferencesContext();
-  const currentTheme = getTheme(theme === 'dark');
+  const currentTheme = useMemo(() => getTheme(theme === 'dark'), [theme]);
+  const statusStyle = theme === 'dark' ? 'light' : 'dark';
 
   return (
     <PaperProvider theme={currentTheme}>
       <SafeAreaProvider>
-        <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
+        <StatusBar style={statusStyle} />
         {children}
       </SafeAreaProvider>
     </PaperProvider>
