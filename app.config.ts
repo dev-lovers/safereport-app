@@ -54,6 +54,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.WRITE_EXTERNAL_STORAGE',
       'android.permission.ACCESS_MEDIA_LOCATION',
     ],
+    softwareKeyboardLayoutMode: 'resize',
   },
   web: {
     ...config.web,
