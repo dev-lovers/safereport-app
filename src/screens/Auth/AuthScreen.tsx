@@ -1,7 +1,6 @@
 import { useAuthContext, usePublishEvent } from '@context';
 import { RootStackParamList } from '@navigation/types';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { spacing } from '@theme/spacing';
 import React, { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Appbar, Button, Text, TextInput, useTheme } from 'react-native-paper';
@@ -49,6 +48,7 @@ export default function AuthScreen({ navigation }: Props) {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Appbar.Header mode="center-aligned" style={{ backgroundColor: colors.primary }}>
+        <Appbar.BackAction onPress={() => navigation.goBack()} color={colors.onPrimary} />
         <Appbar.Content
           title={isLogin ? 'Bem-vindo' : 'Crie sua conta'}
           titleStyle={{ textAlign: 'center', color: colors.onPrimary }}
@@ -106,30 +106,30 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: {
     flex: 1,
-    padding: spacing.lg,
+    padding: 24,
     justifyContent: 'center',
   },
   image: {
     height: 160,
     alignSelf: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: 24,
   },
   title: {
     textAlign: 'center',
-    marginBottom: spacing.sm,
+    marginBottom: 8,
   },
   subtitle: {
     textAlign: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: 24,
   },
   input: {
-    marginBottom: spacing.md,
+    marginBottom: 16,
   },
   button: {
-    marginTop: spacing.sm,
+    marginTop: 8,
   },
   toggleButton: {
-    marginTop: spacing.sm,
+    marginTop: 8,
     alignSelf: 'center',
   },
 });

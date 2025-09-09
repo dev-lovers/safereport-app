@@ -1,4 +1,3 @@
-import { spacing } from '@theme/spacing';
 import { Occurrence, Victim } from '@types';
 import React from 'react';
 import { Dimensions, ScrollView, StyleSheet, View } from 'react-native';
@@ -55,7 +54,7 @@ export function OccurrenceModal({ occurrence }: { occurrence: Occurrence }) {
 
   return (
     <View style={[styles.modalContent, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: spacing.md }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 16 }}>
         <Text variant="titleMedium" style={{ color: colors.onBackground, textAlign: 'center' }}>
           {occurrence.contextInfo.mainReason.name}
         </Text>
@@ -67,7 +66,7 @@ export function OccurrenceModal({ occurrence }: { occurrence: Occurrence }) {
         </Text>
         {occurrence.victims.length > 0 ? (
           occurrence.victims.map((victim: Victim, index: number) => (
-            <View key={victim.id} style={{ marginTop: index > 0 ? spacing.md : spacing.sm }}>
+            <View key={victim.id} style={{ marginTop: index > 0 ? 16 : 8 }}>
               <Text variant="titleSmall" style={{ color: colors.onBackground }}>
                 🧍 Vítima {index + 1}:
               </Text>
@@ -126,7 +125,7 @@ export function OccurrenceModal({ occurrence }: { occurrence: Occurrence }) {
 
 const styles = StyleSheet.create({
   modalContent: {
-    padding: spacing.md,
+    padding: 16,
     borderRadius: 12,
     width: '90%',
     maxHeight: MAX_HEIGHT,

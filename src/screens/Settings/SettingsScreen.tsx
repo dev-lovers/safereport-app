@@ -1,6 +1,5 @@
 import { useNotificationsContext, usePreferencesContext, usePublishEvent } from '@context';
 import { ProfileStackScreenProps } from '@navigation/stacks/ProfileStack';
-import { spacing } from '@theme/spacing';
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Appbar, Divider, List, Switch, useTheme } from 'react-native-paper';
@@ -132,9 +131,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: spacing.lg,
+    padding: 24,
   },
   divider: {
-    marginVertical: spacing.md,
+    marginVertical: 16,
   },
 });

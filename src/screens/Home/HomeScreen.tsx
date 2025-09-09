@@ -3,7 +3,6 @@ import { HomeStackParamList, RootTabParamList } from '@navigation/types';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { spacing } from '@theme/spacing';
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Appbar, Avatar, Button, Card, Text, useTheme } from 'react-native-paper';
@@ -46,7 +45,7 @@ export default function HomeScreen({ navigation }: Props) {
             left={() => <Avatar.Icon icon="shield-check" size={40} />}
           />
           <Card.Content>
-            <Text variant="bodyMedium" style={{ marginBottom: spacing.sm }}>
+            <Text variant="bodyMedium" style={{ marginBottom: 8 }}>
               Este aplicativo foi criado para facilitar o envio de denúncias anônimas com
               geolocalização. Sua colaboração pode tornar a cidade mais segura.
             </Text>
@@ -57,16 +56,13 @@ export default function HomeScreen({ navigation }: Props) {
                   screen: 'ReportScreen',
                 })
               }
-              style={{ marginBottom: spacing.sm }}
+              style={{ marginBottom: 8 }}
             >
               Registrar denúncia
             </Button>
             {!notificationsEnabled && (
               <>
-                <Text
-                  variant="labelSmall"
-                  style={{ color: colors.error, marginBottom: spacing.xs }}
-                >
+                <Text variant="labelSmall" style={{ color: colors.error, marginBottom: 4 }}>
                   ⚠️ As notificações estão desativadas.
                 </Text>
                 <Button
@@ -91,9 +87,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: spacing.lg,
+    padding: 24,
   },
   card: {
-    padding: spacing.md,
+    padding: 16,
   },
 });

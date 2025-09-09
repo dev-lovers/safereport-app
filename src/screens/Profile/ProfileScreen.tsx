@@ -3,7 +3,6 @@ import { ProfileStackParamList, RootStackParamList, RootTabParamList } from '@na
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { spacing } from '@theme/spacing';
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Appbar, Avatar, Button, List, Text, useTheme } from 'react-native-paper';
@@ -70,24 +69,24 @@ export default function ProfileScreen({ navigation }: Props) {
             <Avatar.Icon
               size={72}
               icon="account-circle-outline"
-              style={{ backgroundColor: colors.surfaceVariant, marginBottom: spacing.md }}
+              style={{ backgroundColor: colors.surfaceVariant, marginBottom: 16 }}
             />
             <Text
               variant="titleMedium"
-              style={{ textAlign: 'center', color: colors.onBackground, marginBottom: spacing.sm }}
+              style={{ textAlign: 'center', color: colors.onBackground, marginBottom: 8 }}
             >
               Você ainda não está logado
             </Text>
             <Text
               variant="bodyMedium"
-              style={{ textAlign: 'center', color: colors.outline, marginBottom: spacing.lg }}
+              style={{ textAlign: 'center', color: colors.outline, marginBottom: 24 }}
             >
               Crie uma conta gratuita ou entre com uma conta existente para aproveitar todos os
               recursos.
             </Text>
             <Button
               mode="contained"
-              onPress={() => navigation.replace('AuthScreen')}
+              onPress={() => navigation.navigate('AuthScreen')}
               style={{ width: '100%' }}
             >
               Entrar ou Criar Conta
@@ -104,24 +103,24 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scroll: {
-    padding: spacing.lg,
+    padding: 24,
   },
   avatarContainer: {
     alignItems: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: 24,
   },
   name: {
-    marginTop: spacing.sm,
+    marginTop: 8,
   },
   email: {
     marginTop: 2,
   },
   section: {
-    marginBottom: spacing.xl,
+    marginBottom: 32,
   },
   guestContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: spacing.xl,
+    marginTop: 32,
   },
 });
