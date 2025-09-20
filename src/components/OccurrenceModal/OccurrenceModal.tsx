@@ -1,4 +1,4 @@
-import { Occurrence, Victim } from '@types';
+import { Occurrence, Victim } from '@services';
 import React from 'react';
 import { Dimensions, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';

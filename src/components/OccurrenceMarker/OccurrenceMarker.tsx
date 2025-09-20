@@ -1,4 +1,4 @@
-import { Occurrence } from '@types';
+import { Occurrence } from '@services';
 import React from 'react';
 import { Marker } from 'react-native-maps';
 

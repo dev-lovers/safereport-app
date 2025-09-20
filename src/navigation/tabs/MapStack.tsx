@@ -1,5 +1,5 @@
 import { createNativeStackNavigator, NativeStackScreenProps } from '@react-navigation/native-stack';
-import { DirectionsScreen, MapScreen } from '@screens';
+import { DirectionsScreen, MapScreen, PlaceSearchScreen } from '@screens';
 import React from 'react';
 
 import { MapStackParamList } from '../types';
@@ -20,6 +20,11 @@ export default function MapStack() {
           name="DirectionsScreen"
           component={DirectionsScreen}
           options={{ title: 'Directions' }}
+        />
+        <Stack.Screen
+          name="PlaceSearchScreen"
+          component={PlaceSearchScreen}
+          options={{ title: 'PlaceSearch' }}
         />
       </Stack.Group>
     </Stack.Navigator>

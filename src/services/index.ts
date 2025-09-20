@@ -1,2 +1,1 @@
-export * from './crossfire/crossfireApiService';
-export * from './opencage/opencageService';
+export * from './api';

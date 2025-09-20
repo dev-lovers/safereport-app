@@ -1,3 +1,5 @@
+import type { Dispatch, SetStateAction } from 'react';
+
 export type BusEvent =
   | {
       type: 'toast';
@@ -31,7 +33,7 @@ export type Result<Code extends string = string> =
 export interface AppContextData {
   isLoading: boolean;
   userLocation: UserLocation | null;
-  setUserLocation: React.Dispatch<React.SetStateAction<UserLocation | null>>;
+  setUserLocation: Dispatch<SetStateAction<UserLocation | null>>;
   fetchUserLocation: () => Promise<Result<'PERMISSION_DENIED' | 'UNKNOWN'>>;
   permissionStatus: 'undetermined' | 'granted' | 'denied';
   lastLocError: { code: 'PERMISSION_DENIED' | 'UNAVAILABLE' | 'UNKNOWN'; message: string } | null;
@@ -92,16 +94,23 @@ export interface PreferencesContextData {
   toggleTheme: () => Promise<Result<'PERSISTENCE'>>;
 }
 
-export type ReportDraft = {
-  title: string;
+export type Place = {
+  id: string;
+  address: string;
   description: string;
-  mediaUri?: string;
-  location?: UserLocation;
-  timestamp: string;
+  latitude: number;
+  longitude: number;
+  timestamp?: number;
 };
 
-export interface ReportContextData {
-  reportDraft: ReportDraft | null;
-  updateReportDraft: (data: Partial<ReportDraft>) => Promise<Result<'PERSISTENCE'>>;
-  clearReportDraft: () => Promise<Result<'PERSISTENCE'>>;
+export interface PlacesContextData {
+  selectedOrigin: Place | null;
+  selectedDestination: Place | null;
+  recents: Place[];
+  hydrated: boolean;
+  setOrigin: (p: Place | null) => void;
+  setDestination: (p: Place | null) => void;
+  addRecent: (p: Place) => Promise<Result<'PERSISTENCE'>>;
+  removeRecent: (id: string) => Promise<Result<'PERSISTENCE'>>;
+  clearRecents: () => Promise<Result<'PERSISTENCE'>>;
 }

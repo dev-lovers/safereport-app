@@ -1,109 +1,191 @@
-import { useAppContext } from '@context';
-import { MapStackScreenProps } from '@navigation/stacks/MapStack';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAppContext, usePlacesContext } from '@context';
+import type { Place as CtxPlace } from '@context/types';
+import type { MapStackScreenProps } from '@navigation/stacks/MapStack';
+import type { Place as NavPlace, TravelMode } from '@navigation/types';
 import { useFocusEffect } from '@react-navigation/native';
-import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { reverseGeocodeCoordinates } from '@services';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { IconButton, List, SegmentedButtons, TextInput, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-export type Place = {
-  id?: string;
-  description: string;
-  lat?: number;
-  lng?: number;
-  isMyLocation?: boolean;
-};
-
-const RECENTS_KEY = '@safereport:directions:recent_places_v1';
+const LEFT_RAIL_WIDTH = 40;
+const INPUT_HEIGHT = 44;
+const RAIL_PADDING = 8;
 
 type Props = MapStackScreenProps<'DirectionsScreen'>;
 
 export default function DirectionsScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const { userLocation, fetchUserLocation } = useAppContext();
+  const {
+    selectedOrigin,
+    selectedDestination,
+    recents,
+    hydrated,
+    setOrigin,
+    setDestination,
+    addRecent,
+  } = usePlacesContext();
 
   const [originOnTop, setOriginOnTop] = useState(true);
-  const [originInput, setOriginInput] = useState<string>('Seu local');
-  const [destInput, setDestInput] = useState<string>('');
-  const [originPlace, setOriginPlace] = useState<Place | null>(null);
-  const [destPlace, setDestPlace] = useState<Place | null>(null);
-  const [travelMode, setTravelMode] = useState<'car' | 'motorbike' | 'transit' | 'walk'>('car');
-  const [recents, setRecents] = useState<Place[]>([]);
+  const [travelMode, setTravelMode] = useState<TravelMode>('car');
+  const seededRef = useRef(false);
+
+  const toNavPlace = useCallback((p?: CtxPlace | null): NavPlace | undefined => {
+    if (!p) return undefined;
+    const { id, description, address, latitude, longitude } = p;
+    return { id, description, address, latitude, longitude };
+  }, []);
+
+  const destRef = useRef(selectedDestination);
+  useEffect(() => {
+    destRef.current = selectedDestination;
+  }, [selectedDestination]);
 
   useFocusEffect(
     useCallback(() => {
+      let cancelled = false;
+      seededRef.current = false;
+
       (async () => {
         try {
           await fetchUserLocation();
         } catch {}
+        if (!cancelled && !destRef.current) {
+          setDestination(null);
+        }
       })();
-    }, [fetchUserLocation]),
+
+      return () => {
+        cancelled = true;
+      };
+    }, [fetchUserLocation, setDestination]),
   );
 
   useEffect(() => {
-    if (userLocation) {
-      setOriginPlace({
-        description: 'Seu local',
-        lat: userLocation.latitude,
-        lng: userLocation.longitude,
-        isMyLocation: true,
-      });
-      setOriginInput('Seu local');
-    }
-  }, [userLocation]);
+    if (!userLocation || seededRef.current) return;
+    let cancelled = false;
+    seededRef.current = true;
 
-  useEffect(() => {
-    let mounted = true;
+    const minimal: CtxPlace = {
+      id: 'user-location',
+      address: '',
+      description: 'Seu Local',
+      latitude: userLocation.latitude,
+      longitude: userLocation.longitude,
+    };
+
+    setOrigin(minimal);
+
     (async () => {
       try {
-        const raw = await AsyncStorage.getItem(RECENTS_KEY);
-        if (raw && mounted) setRecents(JSON.parse(raw));
-      } catch {}
+        const p = await reverseGeocodeCoordinates(userLocation.latitude, userLocation.longitude);
+        if (cancelled || !p) return;
+        setOrigin({
+          id: 'user-location',
+          address: p.address ?? minimal.address,
+          description: p.description ?? minimal.description,
+          latitude: p.latitude ?? minimal.latitude,
+          longitude: p.longitude ?? minimal.longitude,
+        });
+      } catch (err) {
+        if (__DEV__) console.warn('Reverse geocode falhou:', err);
+      }
     })();
+
     return () => {
-      mounted = false;
+      cancelled = true;
     };
-  }, []);
+  }, [userLocation, setOrigin]);
 
-  const swap = useCallback(() => {
-    const next = !originOnTop;
-    setOriginOnTop(next);
+  const onSwap = useCallback(() => {
+    setOriginOnTop(prev => !prev);
+    const o = selectedOrigin ?? null;
+    const d = selectedDestination ?? null;
+    setOrigin(d);
+    setDestination(o);
+  }, [selectedOrigin, selectedDestination, setOrigin, setDestination]);
 
-    setOriginPlace(prevOrigin => {
-      const newOrigin = destPlace;
-      setDestPlace(prevOrigin);
-      return newOrigin ?? null;
-    });
+  const originValue =
+    selectedOrigin?.id === 'user-location' ? '' : selectedOrigin?.description ?? '';
+  const destValue =
+    selectedDestination?.id === 'user-location' ? '' : selectedDestination?.description ?? '';
 
-    if (!next) {
-      setDestInput('');
-    } else {
-      setOriginInput('Seu local');
-    }
-  }, [originOnTop, destPlace]);
+  const topValue = originOnTop ? originValue : destValue;
+  const bottomValue = originOnTop ? destValue : originValue;
 
-  const renderRecent = ({ item }: { item: Place }) => (
-    <List.Item
-      title={item.description}
-      left={props => <List.Icon {...props} icon="map-marker" />}
-    />
+  const topPlaceholder = originOnTop ? 'Seu Local' : 'Informe o ponto de partida >';
+  const bottomPlaceholder = originOnTop ? 'Informe o destino >' : 'Seu Local';
+
+  const goToPlaceSearch = useCallback(
+    (target: 'origin' | 'destination') => {
+      const otherPlace = target === 'origin' ? selectedDestination : selectedOrigin;
+      navigation.navigate('PlaceSearchScreen', {
+        target,
+        initialQuery: '',
+        carry: {
+          otherPlace: toNavPlace(otherPlace),
+          travelMode,
+          useUserLocationAsOrigin: selectedOrigin?.id === 'user-location',
+        },
+        next: 'MapScreen',
+      } as any);
+    },
+    [navigation, selectedOrigin, selectedDestination, travelMode, toNavPlace],
   );
 
-  const topValue = originOnTop ? originInput : destInput;
-  const bottomValue = originOnTop ? destInput : originInput;
+  const onPressRecent = useCallback(
+    (place: CtxPlace) => {
+      const target: 'origin' | 'destination' = originOnTop ? 'destination' : 'origin';
 
-  const top = originOnTop
+      const nextOrigin = target === 'origin' ? place : selectedOrigin ?? null;
+      const nextDestination = target === 'destination' ? place : selectedDestination ?? null;
+
+      setOrigin(nextOrigin);
+      setDestination(nextDestination);
+      if (place.id !== 'user-location') addRecent(place);
+
+      navigation.navigate('MapScreen', {
+        draftRoute: {
+          origin: toNavPlace(nextOrigin),
+          destination: toNavPlace(nextDestination),
+          travelMode,
+        },
+        confirmStart: true,
+        source: 'DirectionsFlow',
+      } as any);
+    },
+    [
+      originOnTop,
+      selectedOrigin,
+      selectedDestination,
+      travelMode,
+      setOrigin,
+      setDestination,
+      addRecent,
+      navigation,
+      toNavPlace,
+    ],
+  );
+
+  const topIcon = originOnTop
     ? { icon: 'record-circle', color: colors.primary, size: 16 }
     : { icon: 'circle-outline', color: colors.onPrimaryContainer, size: 16 };
 
-  const bottom = originOnTop
+  const bottomIcon = originOnTop
     ? { icon: 'map-marker', color: colors.tertiary, size: 18 }
     : { icon: 'record-circle', color: colors.primary, size: 16 };
 
-  const topPlaceholder = originOnTop ? 'Seu local' : 'Informe o destino >';
-
-  const bottomPlaceholder = originOnTop ? 'Informe o destino >' : 'Seu local';
+  const renderRecent = ({ item }: { item: CtxPlace }) => (
+    <List.Item
+      title={item.description}
+      description={item.address || (item.id === 'user-location' ? 'Seu Local' : undefined)}
+      left={props => <List.Icon {...props} icon="map-marker" />}
+      onPress={() => onPressRecent(item)}
+      accessibilityLabel={`Usar ${item.description}`}
+    />
+  );
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
@@ -120,13 +202,19 @@ export default function DirectionsScreen({ navigation }: Props) {
         />
         <View style={styles.inputsBox}>
           <View pointerEvents="none" style={[styles.railLine, { borderColor: colors.primary }]} />
-          <View style={styles.inputRow}>
+          <Pressable
+            style={styles.inputRow}
+            onPress={() => goToPlaceSearch('origin')}
+            accessibilityRole="button"
+            accessibilityLabel="Selecionar origem"
+            hitSlop={8}
+          >
             <View style={styles.leftIconSlot}>
               <IconButton
                 disabled
-                size={top.size}
-                icon={top.icon}
-                theme={{ colors: { onSurfaceDisabled: top.color } }}
+                size={topIcon.size}
+                icon={topIcon.icon as any}
+                theme={{ colors: { onSurfaceDisabled: topIcon.color } }}
                 style={styles.leftIconBtn}
                 accessibilityElementsHidden
                 importantForAccessibility="no"
@@ -143,15 +231,22 @@ export default function DirectionsScreen({ navigation }: Props) {
               returnKeyType="next"
               style={styles.input}
               outlineStyle={styles.inputOutline}
+              pointerEvents="none"
             />
-          </View>
-          <View style={styles.inputRow}>
+          </Pressable>
+          <Pressable
+            style={styles.inputRow}
+            onPress={() => goToPlaceSearch('destination')}
+            accessibilityRole="button"
+            accessibilityLabel="Selecionar destino"
+            hitSlop={8}
+          >
             <View style={styles.leftIconSlot}>
               <IconButton
                 disabled
-                size={bottom.size}
-                icon={bottom.icon}
-                theme={{ colors: { onSurfaceDisabled: bottom.color } }}
+                size={bottomIcon.size}
+                icon={bottomIcon.icon as any}
+                theme={{ colors: { onSurfaceDisabled: bottomIcon.color } }}
                 style={styles.leftIconBtn}
                 accessibilityElementsHidden
                 importantForAccessibility="no"
@@ -168,8 +263,9 @@ export default function DirectionsScreen({ navigation }: Props) {
               returnKeyType="search"
               style={styles.input}
               outlineStyle={styles.inputOutline}
+              pointerEvents="none"
             />
-          </View>
+          </Pressable>
         </View>
         <IconButton
           mode="contained"
@@ -177,7 +273,7 @@ export default function DirectionsScreen({ navigation }: Props) {
           icon="swap-vertical"
           iconColor={colors.onPrimary}
           containerColor={colors.primary}
-          onPress={swap}
+          onPress={onSwap}
           style={styles.swapBtn}
           accessibilityLabel="Inverter origem e destino"
         />
@@ -185,7 +281,7 @@ export default function DirectionsScreen({ navigation }: Props) {
       <View style={styles.modesWrapper}>
         <SegmentedButtons
           value={travelMode}
-          onValueChange={v => setTravelMode(v as typeof travelMode)}
+          onValueChange={v => setTravelMode(v as TravelMode)}
           density="regular"
           style={styles.modes}
           buttons={[
@@ -198,24 +294,24 @@ export default function DirectionsScreen({ navigation }: Props) {
       </View>
       <FlatList
         data={recents}
-        keyExtractor={(item, i) => item.id ?? `${item.description}-${i}`}
+        keyExtractor={(item, i) => item.id || `${item.description}-${i}`}
         renderItem={renderRecent}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 8 }}
         ListEmptyComponent={
-          <List.Item
-            title="Nenhum recente"
-            description="Será preenchido a partir do AsyncStorage"
-          />
+          hydrated ? (
+            <List.Item
+              title="Nenhum recente"
+              description="Endereços selecionados aparecerão aqui"
+            />
+          ) : (
+            <List.Item title="Carregando recentes…" />
+          )
         }
       />
     </SafeAreaView>
   );
 }
-
-const INPUT_HEIGHT = 44;
-const LEFT_RAIL_WIDTH = 24;
-const RAIL_PADDING = 6;
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },

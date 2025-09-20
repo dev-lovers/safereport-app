@@ -1,15 +1,21 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Linking } from 'react-native';
 
 import { useAppContext } from '../app/AppContext';
 import { usePublishEvent } from '../eventBus/EventBusContext';
 
 export default function LocationFeedbackWatcher() {
-  const { permissionStatus, lastLocError, fetchUserLocation } = useAppContext();
   const publish = usePublishEvent();
+  const { permissionStatus, lastLocError } = useAppContext();
+
+  const shownForDeniedRef = useRef(false);
 
   useEffect(() => {
     if (permissionStatus === 'denied') {
+      if (shownForDeniedRef.current) return;
+
+      shownForDeniedRef.current = true;
+
       publish({
         type: 'dialog',
         title: 'Permissão de localização necessária',
@@ -19,22 +25,20 @@ export default function LocationFeedbackWatcher() {
           { label: 'Abrir configurações', onPress: () => Linking.openSettings() },
         ],
       });
-      return;
+    } else {
+      shownForDeniedRef.current = false;
     }
+  }, [permissionStatus, publish]);
 
+  useEffect(() => {
     if (!lastLocError) return;
 
     if (lastLocError.code === 'UNAVAILABLE') {
-      publish({ type: 'toast', message: lastLocError.message });
+      publish({ type: 'toast', message: 'Não foi possível acompanhar sua localização.' });
     } else if (lastLocError.code === 'UNKNOWN') {
-      publish({
-        type: 'dialog',
-        title: 'Falha ao obter localização',
-        message: lastLocError.message,
-        actions: [{ label: 'Tentar novamente', onPress: () => void fetchUserLocation() }],
-      });
+      publish({ type: 'toast', message: 'Falha ao obter sua localização.' });
     }
-  }, [permissionStatus, lastLocError, publish, fetchUserLocation]);
+  }, [lastLocError, publish]);
 
   return null;
 }

@@ -12,8 +12,8 @@ import {
   FeedbackProvider,
   LocationFeedbackWatcher,
   NotificationsProvider,
+  PlacesProvider,
   PreferencesProvider,
-  ReportProvider,
   usePreferencesContext,
 } from './index';
 
@@ -28,7 +28,7 @@ export default function GlobalProvider({ children }: { children: ReactNode }) {
                 <FeedbackBridge />
                 <LocationFeedbackWatcher />
                 <NotificationsProvider>
-                  <ReportProvider>{children}</ReportProvider>
+                  <PlacesProvider>{children}</PlacesProvider>
                 </NotificationsProvider>
               </FeedbackProvider>
             </ThemedShell>

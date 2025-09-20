@@ -4,9 +4,39 @@ export type HomeStackParamList = {
   HomeScreen: undefined;
 };
 
+export type Place = {
+  id: string;
+  address: string;
+  description: string;
+  latitude: number;
+  longitude: number;
+};
+
+export type TravelMode = 'car' | 'motorbike' | 'transit' | 'walk';
+
 export type MapStackParamList = {
-  MapScreen: undefined;
+  MapScreen:
+    | undefined
+    | {
+        draftRoute?: {
+          origin?: Place;
+          destination?: Place;
+          travelMode?: TravelMode;
+        };
+        confirmStart?: boolean;
+        source?: 'DirectionsFlow';
+      };
   DirectionsScreen: undefined;
+  PlaceSearchScreen: {
+    target: 'origin' | 'destination';
+    initialQuery?: string;
+    carry?: {
+      otherPlace?: Place;
+      travelMode?: TravelMode;
+      useUserLocationAsOrigin?: boolean;
+    };
+    next?: keyof MapStackParamList;
+  };
 };
 
 export type ReportStackParamList = {
