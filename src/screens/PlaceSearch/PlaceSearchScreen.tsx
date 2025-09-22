@@ -1,8 +1,7 @@
-import { useAppContext, usePlacesContext } from '@context';
-import type { Place as CtxPlace } from '@context/types';
-import type { MapStackScreenProps } from '@navigation/stacks/MapStack';
-import type { Place as NavPlace, TravelMode } from '@navigation/types';
+import { useAppContext, useDirectionsContext, usePlacesContext } from '@context';
+import { MapStackScreenProps } from '@navigation/stacks/MapStack';
 import { geocodeAddress, getPlaceSuggestions, reverseGeocodeCoordinates } from '@services';
+import { Place, TravelMode } from '@types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
 import {
@@ -20,39 +19,29 @@ const INPUT_HEIGHT = 44;
 type Props = MapStackScreenProps<'PlaceSearchScreen'>;
 
 type SectionKind = 'results' | 'suggestions' | 'recents';
-type Section = { title: string; kind: SectionKind; data: NavPlace[] };
+type Section = { title: string; kind: SectionKind; data: Place[] };
 
 export default function PlaceSearchScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
   const { target, initialQuery = '', carry } = route.params;
   const { userLocation } = useAppContext();
   const { recents, setOrigin, setDestination, addRecent } = usePlacesContext();
+  const { draft, setDraft } = useDirectionsContext();
 
   const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
-  const [results, setResults] = useState<NavPlace[]>([]);
-  const [suggestions, setSuggestions] = useState<NavPlace[]>([]);
+  const [results, setResults] = useState<Place[]>([]);
+  const [suggestions, setSuggestions] = useState<Place[]>([]);
   const [loadingSuggest, setLoadingSuggest] = useState(false);
   const lastSuggestQ = useRef('');
   const lastSearchQ = useRef('');
 
-  // Recentes convertidos para NavPlace
-  const recentPlaces = useMemo<NavPlace[]>(
-    () =>
-      recents.map(
-        (r: CtxPlace): NavPlace => ({
-          id: r.id,
-          address: r.address,
-          description: r.description,
-          latitude: r.latitude,
-          longitude: r.longitude,
-        }),
-      ),
+  const recentPlaces = useMemo(
+    () => [...recents].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0)),
     [recents],
   );
 
-  // Place sentinela (user-location) — enriquecido sob demanda
-  const userLocPlace = useMemo<NavPlace | undefined>(() => {
+  const userLocPlace = useMemo<Place | undefined>(() => {
     if (!userLocation) return undefined;
     return {
       id: 'user-location',
@@ -63,24 +52,20 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     };
   }, [userLocation]);
 
-  // Flags para escolha das seções
   const trimmed = query.trim();
   const searching = trimmed.length > 0;
   const showResults = searching && results.length > 0;
   const showSuggestions = searching && !showResults && suggestions.length > 0;
 
-  // Monta as seções da SectionList
   const sections = useMemo<Section[]>(() => {
     const s: Section[] = [];
     if (showResults) s.push({ title: 'Resultados', kind: 'results', data: results });
     else if (showSuggestions)
       s.push({ title: 'Sugestões', kind: 'suggestions', data: suggestions });
-    // Sempre mostramos Recentes se houver (mesmo durante busca)
     if (recentPlaces.length > 0) s.push({ title: 'Recentes', kind: 'recents', data: recentPlaces });
     return s;
   }, [showResults, showSuggestions, results, suggestions, recentPlaces]);
 
-  // Buscar resultado direto (enter / ícone)
   const onSearch = useCallback(async () => {
     const q = trimmed;
     if (!q) {
@@ -91,7 +76,7 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
       setLoading(true);
       lastSearchQ.current = q;
       const place = await geocodeAddress(q);
-      if (lastSearchQ.current !== q) return; // ignora respostas fora de ordem
+      if (lastSearchQ.current !== q) return;
       setResults(place ? [place] : []);
     } catch (err) {
       if (__DEV__) console.error('Erro ao buscar endereços:', err);
@@ -101,7 +86,6 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     }
   }, [trimmed]);
 
-  // Sugestões com debounce
   useEffect(() => {
     const q = trimmed;
     if (q.length < 2) {
@@ -130,82 +114,64 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     };
   }, [trimmed]);
 
-  // Monta draftRoute coerente com o target e carry
-  const buildDraftRoute = useCallback(
-    (
-      selected: NavPlace,
-    ): {
-      origin?: NavPlace;
-      destination?: NavPlace;
-      travelMode?: TravelMode;
-    } => {
-      const other = carry?.otherPlace;
-      const mode = carry?.travelMode;
+  const onSelect = useCallback(
+    async (place: Place) => {
+      if (target === 'origin') setOrigin(place);
+      else setDestination(place);
+
+      if (place.id !== 'user-location') await addRecent({ ...place, timestamp: Date.now() });
+
+      const patch: Partial<{ origin: Place; destination: Place; travelMode: TravelMode }> = {};
+      const mode = carry?.travelMode as TravelMode | undefined;
 
       if (target === 'origin') {
-        return { origin: selected, destination: other, travelMode: mode };
+        patch.origin = place;
+        if (carry?.otherPlace) patch.destination = carry.otherPlace;
+      } else {
+        patch.destination = place;
+        const originWhenUserLoc = carry?.useUserLocationAsOrigin
+          ? carry?.otherPlace ?? userLocPlace
+          : carry?.otherPlace;
+        if (originWhenUserLoc) patch.origin = originWhenUserLoc;
       }
-      // target === 'destination'
-      // Preferir "other" quando useUserLocationAsOrigin === true (já veio enriquecido do contexto);
-      // se não houver, cair para userLocPlace.
-      const originWhenUserLoc = carry?.useUserLocationAsOrigin ? other ?? userLocPlace : other;
-      return {
-        origin: originWhenUserLoc,
-        destination: selected,
-        travelMode: mode,
-      };
-    },
-    [carry?.otherPlace, carry?.travelMode, carry?.useUserLocationAsOrigin, target, userLocPlace],
-  );
+      if (mode) patch.travelMode = mode;
 
-  // Seleção de um item (resultado/sugestão/recente)
-  const onSelect = useCallback(
-    async (place: NavPlace) => {
-      if (target === 'origin') setOrigin(place as CtxPlace);
-      else setDestination(place as CtxPlace);
-      if (place.id !== 'user-location') await addRecent(place as CtxPlace);
-
-      // Se ambos já estiverem definidos → MapScreen; caso contrário → voltar para Directions
-      const hasBoth =
-        target === 'origin'
-          ? Boolean(carry?.otherPlace) // destino já existe?
-          : Boolean(carry?.otherPlace) || Boolean(carry?.useUserLocationAsOrigin); // origem existe (outroPlace) ou é 'Seu Local'?
+      setDraft(patch);
+      const finalOrigin = patch.origin ?? draft.origin;
+      const finalDestination = patch.destination ?? draft.destination;
+      const hasBoth = Boolean(finalOrigin && finalDestination);
 
       if (hasBoth) {
-        navigation.navigate('MapScreen', {
-          draftRoute: buildDraftRoute(place),
-          confirmStart: true,
-          source: 'DirectionsFlow',
-        });
+        navigation.navigate('MapScreen', { confirmStart: true, source: 'DirectionsFlow' } as any);
       } else {
         navigation.goBack();
       }
     },
     [
       addRecent,
-      buildDraftRoute,
+      carry?.otherPlace,
+      carry?.travelMode,
+      carry?.useUserLocationAsOrigin,
+      draft.destination,
+      draft.origin,
       navigation,
       setDestination,
+      setDraft,
       setOrigin,
       target,
-      carry?.otherPlace,
-      carry?.useUserLocationAsOrigin,
+      userLocPlace,
     ],
   );
 
-  // Atalho: usar minha localização atual (somente quando alvo é origem)
   const onUseMyLocation = useCallback(async () => {
     if (!userLocation) return;
-    let enriched: Partial<NavPlace> = {};
+    let enriched: Partial<Place> = {};
     try {
       const rg = await reverseGeocodeCoordinates(userLocation.latitude, userLocation.longitude);
-      enriched = {
-        address: rg?.address ?? '',
-        description: rg?.description ?? 'Seu Local',
-      };
+      enriched = { address: rg?.address ?? '', description: rg?.description ?? 'Seu Local' };
     } catch {}
 
-    const p: NavPlace = {
+    const p: Place = {
       id: 'user-location',
       address: enriched.address ?? '',
       description: enriched.description ?? 'Seu Local',
@@ -213,21 +179,33 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
       longitude: userLocation.longitude,
     };
 
-    setOrigin(p as CtxPlace);
+    setOrigin(p);
 
-    const hasBoth = Boolean(carry?.otherPlace); // destino já existe?
+    const patch: Partial<{ origin: Place; destination: Place; travelMode: TravelMode }> = {
+      origin: p,
+    };
+    if (carry?.otherPlace) patch.destination = carry.otherPlace;
+    if (carry?.travelMode) patch.travelMode = carry.travelMode as TravelMode;
+
+    setDraft(patch);
+    const finalDestination = patch.destination ?? draft.destination;
+    const hasBoth = Boolean(patch.origin && finalDestination);
+
     if (hasBoth) {
-      navigation.navigate('MapScreen', {
-        draftRoute: buildDraftRoute(p),
-        confirmStart: true,
-        source: 'DirectionsFlow',
-      });
+      navigation.navigate('MapScreen', { confirmStart: true, source: 'DirectionsFlow' } as any);
     } else {
       navigation.goBack();
     }
-  }, [buildDraftRoute, navigation, setOrigin, userLocation, carry?.otherPlace]);
+  }, [
+    carry?.otherPlace,
+    carry?.travelMode,
+    draft.destination,
+    navigation,
+    setDraft,
+    setOrigin,
+    userLocation,
+  ]);
 
-  // Placeholder adaptativo (consistente com a Directions)
   const placeholder =
     target === 'origin'
       ? carry?.useUserLocationAsOrigin
@@ -235,7 +213,6 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
         : 'Informe o local de partida'
       : 'Informe o destino';
 
-  // Mensagem vazia contextual
   const emptyTitle = searching
     ? trimmed
       ? `Sem resultados para "${trimmed}"`
@@ -245,7 +222,6 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     ? 'Tente outro termo ou verifique a ortografia.'
     : 'Endereços selecionados aparecerão aqui.';
 
-  // Ícone por seção
   const iconForSection = (kind: SectionKind) =>
     kind === 'results' ? 'map-marker' : kind === 'suggestions' ? 'magnify' : 'history';
 
@@ -262,7 +238,6 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
           onPress={() => navigation.goBack()}
           accessibilityLabel="Voltar"
         />
-
         <View style={styles.inputsBox}>
           <View style={styles.inputRow}>
             <TextInput
@@ -292,10 +267,7 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
           </View>
         </View>
       </View>
-
       <Divider />
-
-      {/* Ação "Usar minha localização" (somente para origem) */}
       {target === 'origin' && userLocation ? (
         <List.Item
           title="Usar minha localização atual"
@@ -304,7 +276,6 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
           onPress={onUseMyLocation}
         />
       ) : null}
-
       <SectionList
         sections={sections}
         keyExtractor={(item, index) => item.id || `${item.description}-${index}`}

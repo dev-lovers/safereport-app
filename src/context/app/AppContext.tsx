@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppContextData, Result, UserLocation } from '@types';
 import * as Location from 'expo-location';
 import React, {
   createContext,
@@ -11,8 +12,6 @@ import React, {
   useState,
 } from 'react';
 import { AppState } from 'react-native';
-
-import type { AppContextData, Result, UserLocation } from '../types';
 
 const AppContext = createContext<AppContextData | null>(null);
 

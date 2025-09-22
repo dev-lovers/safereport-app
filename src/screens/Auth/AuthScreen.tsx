@@ -1,6 +1,6 @@
 import { useAuthContext, usePublishEvent } from '@context';
-import { RootStackParamList } from '@navigation/types';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { RootStackParamList } from '@types';
 import React, { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Appbar, Button, Text, TextInput, useTheme } from 'react-native-paper';

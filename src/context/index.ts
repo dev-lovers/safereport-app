@@ -1,5 +1,6 @@
 export * from './app/AppContext';
 export * from './auth/AuthContext';
+export * from './directions/DirectionsContext';
 export * from './eventBus/EventBusContext';
 export { default as FeedbackBridge } from './feedback/FeedbackBridge';
 export * from './feedback/FeedbackContext';

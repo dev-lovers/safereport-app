@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Place, PlacesContextData, Result } from '@types';
 import React, {
   createContext,
   ReactNode,
@@ -9,8 +10,6 @@ import React, {
   useRef,
   useState,
 } from 'react';
-
-import type { Place, PlacesContextData, Result } from '../types';
 
 const RECENTS_KEY = '@safereport:directions:recent_places_v1';
 const RECENTS_LIMIT = 15;

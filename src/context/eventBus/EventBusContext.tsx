@@ -1,6 +1,5 @@
+import { BusEvent, EventBusContextData, Handler } from '@types';
 import React, { createContext, ReactNode, useCallback, useContext, useMemo, useRef } from 'react';
-
-import type { BusEvent, EventBusContextData, Handler } from '../types';
 
 const EventBusContext = createContext<EventBusContextData | null>(null);
 

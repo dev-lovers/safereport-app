@@ -1,8 +1,7 @@
 import { createNativeStackNavigator, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ProfileScreen, SettingsScreen } from '@screens';
+import { ProfileStackParamList } from '@types';
 import React from 'react';
-
-import { ProfileStackParamList } from '../types';
 
 export type ProfileStackScreenProps<T extends keyof ProfileStackParamList> = NativeStackScreenProps<
   ProfileStackParamList,

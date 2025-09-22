@@ -1,4 +1,5 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { Dispatch, SetStateAction } from 'react';
+import { LatLng } from 'react-native-maps';
 
 export type BusEvent =
   | {
@@ -113,4 +114,35 @@ export interface PlacesContextData {
   addRecent: (p: Place) => Promise<Result<'PERSISTENCE'>>;
   removeRecent: (id: string) => Promise<Result<'PERSISTENCE'>>;
   clearRecents: () => Promise<Result<'PERSISTENCE'>>;
+}
+
+export type TravelMode = 'car' | 'motorbike' | 'walk';
+
+export type DraftRoute = {
+  origin?: Place;
+  destination?: Place;
+  travelMode?: TravelMode;
+};
+
+export type ActiveRoute = {
+  origin: Place;
+  destination: Place;
+  travelMode: TravelMode;
+  coords: LatLng[];
+  distanceMeters?: number;
+  durationSeconds?: number;
+};
+
+export type RouteStatus = 'idle' | 'draft' | 'calculating' | 'active';
+
+export interface DirectionsContextData {
+  draft: DraftRoute;
+  active: ActiveRoute | null;
+  status: RouteStatus;
+  lastError: string | null;
+  setDraft: (patch: Partial<DraftRoute>) => void;
+  clearDraft: () => void;
+  startFromDraft: () => Promise<void>;
+  recalculate: () => Promise<void>;
+  end: () => void;
 }

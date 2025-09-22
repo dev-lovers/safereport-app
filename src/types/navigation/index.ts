@@ -1,28 +1,15 @@
 import { NavigatorScreenParams } from '@react-navigation/native';
 
+import { Place, TravelMode } from '../context';
+
 export type HomeStackParamList = {
   HomeScreen: undefined;
 };
-
-export type Place = {
-  id: string;
-  address: string;
-  description: string;
-  latitude: number;
-  longitude: number;
-};
-
-export type TravelMode = 'car' | 'motorbike' | 'transit' | 'walk';
 
 export type MapStackParamList = {
   MapScreen:
     | undefined
     | {
-        draftRoute?: {
-          origin?: Place;
-          destination?: Place;
-          travelMode?: TravelMode;
-        };
         confirmStart?: boolean;
         source?: 'DirectionsFlow';
       };

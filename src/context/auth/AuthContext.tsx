@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AuthContextData, Result, User } from '@types';
 import React, {
   createContext,
   ReactNode,
@@ -8,8 +9,6 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-
-import { AuthContextData, Result, User } from '../types';
 
 const AuthContext = createContext<AuthContextData | null>(null);
 

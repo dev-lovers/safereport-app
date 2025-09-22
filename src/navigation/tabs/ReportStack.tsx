@@ -1,8 +1,7 @@
 import { createNativeStackNavigator, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ReportScreen } from '@screens';
+import { ReportStackParamList } from '@types';
 import React from 'react';
-
-import { ReportStackParamList } from '../types';
 
 export type ReportStackScreenProps<T extends keyof ReportStackParamList> = NativeStackScreenProps<
   ReportStackParamList,

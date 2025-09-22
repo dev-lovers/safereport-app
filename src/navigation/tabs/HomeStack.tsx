@@ -1,8 +1,7 @@
 import { createNativeStackNavigator, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { HomeScreen } from '@screens';
+import { HomeStackParamList } from '@types';
 import React from 'react';
-
-import { HomeStackParamList } from '../types';
 
 export type HomeStackScreenProps<T extends keyof HomeStackParamList> = NativeStackScreenProps<
   HomeStackParamList,

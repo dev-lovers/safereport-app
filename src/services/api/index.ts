@@ -1,5 +1,5 @@
 import { http } from './http';
-import type {
+import {
   AutocompleteResponse,
   GeocodeResponse,
   HotspotsRequest,

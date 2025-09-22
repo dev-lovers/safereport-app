@@ -1,10 +1,9 @@
-import { useAppContext, usePlacesContext } from '@context';
-import type { Place as CtxPlace } from '@context/types';
-import type { MapStackScreenProps } from '@navigation/stacks/MapStack';
-import type { Place as NavPlace, TravelMode } from '@navigation/types';
+import { useAppContext, useDirectionsContext, usePlacesContext } from '@context';
+import { MapStackScreenProps } from '@navigation/stacks/MapStack';
 import { useFocusEffect } from '@react-navigation/native';
 import { reverseGeocodeCoordinates } from '@services';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Place, TravelMode } from '@types';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { IconButton, List, SegmentedButtons, TextInput, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,15 +27,16 @@ export default function DirectionsScreen({ navigation }: Props) {
     addRecent,
   } = usePlacesContext();
 
+  const recentPlaces = useMemo(
+    () => [...recents].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0)),
+    [recents],
+  );
+
+  const { setDraft } = useDirectionsContext();
+
   const [originOnTop, setOriginOnTop] = useState(true);
   const [travelMode, setTravelMode] = useState<TravelMode>('car');
   const seededRef = useRef(false);
-
-  const toNavPlace = useCallback((p?: CtxPlace | null): NavPlace | undefined => {
-    if (!p) return undefined;
-    const { id, description, address, latitude, longitude } = p;
-    return { id, description, address, latitude, longitude };
-  }, []);
 
   const destRef = useRef(selectedDestination);
   useEffect(() => {
@@ -68,7 +68,7 @@ export default function DirectionsScreen({ navigation }: Props) {
     let cancelled = false;
     seededRef.current = true;
 
-    const minimal: CtxPlace = {
+    const minimal: Place = {
       id: 'user-location',
       address: '',
       description: 'Seu Local',
@@ -125,18 +125,18 @@ export default function DirectionsScreen({ navigation }: Props) {
         target,
         initialQuery: '',
         carry: {
-          otherPlace: toNavPlace(otherPlace),
+          otherPlace: otherPlace ?? undefined,
           travelMode,
           useUserLocationAsOrigin: selectedOrigin?.id === 'user-location',
         },
         next: 'MapScreen',
       } as any);
     },
-    [navigation, selectedOrigin, selectedDestination, travelMode, toNavPlace],
+    [navigation, selectedOrigin, selectedDestination, travelMode],
   );
 
   const onPressRecent = useCallback(
-    (place: CtxPlace) => {
+    (place: Place) => {
       const target: 'origin' | 'destination' = originOnTop ? 'destination' : 'origin';
 
       const nextOrigin = target === 'origin' ? place : selectedOrigin ?? null;
@@ -144,17 +144,15 @@ export default function DirectionsScreen({ navigation }: Props) {
 
       setOrigin(nextOrigin);
       setDestination(nextDestination);
-      if (place.id !== 'user-location') addRecent(place);
 
-      navigation.navigate('MapScreen', {
-        draftRoute: {
-          origin: toNavPlace(nextOrigin),
-          destination: toNavPlace(nextDestination),
-          travelMode,
-        },
-        confirmStart: true,
-        source: 'DirectionsFlow',
-      } as any);
+      if (place.id !== 'user-location') addRecent({ ...place, timestamp: Date.now() });
+
+      setDraft({
+        origin: nextOrigin ?? undefined,
+        destination: nextDestination ?? undefined,
+        travelMode,
+      });
+      navigation.navigate('MapScreen', { confirmStart: true, source: 'DirectionsFlow' } as any);
     },
     [
       originOnTop,
@@ -165,7 +163,7 @@ export default function DirectionsScreen({ navigation }: Props) {
       setDestination,
       addRecent,
       navigation,
-      toNavPlace,
+      setDraft,
     ],
   );
 
@@ -177,7 +175,7 @@ export default function DirectionsScreen({ navigation }: Props) {
     ? { icon: 'map-marker', color: colors.tertiary, size: 18 }
     : { icon: 'record-circle', color: colors.primary, size: 16 };
 
-  const renderRecent = ({ item }: { item: CtxPlace }) => (
+  const renderRecent = ({ item }: { item: Place }) => (
     <List.Item
       title={item.description}
       description={item.address || (item.id === 'user-location' ? 'Seu Local' : undefined)}
@@ -287,13 +285,12 @@ export default function DirectionsScreen({ navigation }: Props) {
           buttons={[
             { value: 'car', icon: 'car', accessibilityLabel: 'Carro' },
             { value: 'motorbike', icon: 'motorbike', accessibilityLabel: 'Moto' },
-            { value: 'transit', icon: 'bus', accessibilityLabel: 'Transporte público' },
             { value: 'walk', icon: 'walk', accessibilityLabel: 'A pé' },
           ]}
         />
       </View>
       <FlatList
-        data={recents}
+        data={recentPlaces}
         keyExtractor={(item, i) => item.id || `${item.description}-${i}`}
         renderItem={renderRecent}
         keyboardShouldPersistTaps="handled"

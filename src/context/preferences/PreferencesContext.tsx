@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppTheme, PreferencesContextData, Result } from '@types';
 import React, {
   createContext,
   ReactNode,
@@ -8,8 +9,6 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-
-import { AppTheme, PreferencesContextData, Result } from '../types';
 
 const PreferencesContext = createContext<PreferencesContextData | null>(null);
 

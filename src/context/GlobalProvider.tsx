@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   AppProvider,
   AuthProvider,
+  DirectionsProvider,
   EventBusProvider,
   FeedbackBridge,
   FeedbackProvider,
@@ -28,7 +29,9 @@ export default function GlobalProvider({ children }: { children: ReactNode }) {
                 <FeedbackBridge />
                 <LocationFeedbackWatcher />
                 <NotificationsProvider>
-                  <PlacesProvider>{children}</PlacesProvider>
+                  <PlacesProvider>
+                    <DirectionsProvider>{children}</DirectionsProvider>
+                  </PlacesProvider>
                 </NotificationsProvider>
               </FeedbackProvider>
             </ThemedShell>

@@ -1,6 +1,7 @@
 import '../notifications/notificationHandler';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { NotificationContextData } from '@types';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
@@ -17,7 +18,6 @@ import React, {
 import { Linking, Platform } from 'react-native';
 
 import { usePublishEvent } from '../eventBus/EventBusContext';
-import { NotificationContextData } from '../types';
 
 const CHANNEL_ALERTS = 'sr-alerts';
 const CHANNEL_MUTED = 'sr-muted';

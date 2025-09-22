@@ -1,8 +1,8 @@
 import { useAuthContext, useNotificationsContext } from '@context';
-import { HomeStackParamList, RootTabParamList } from '@navigation/types';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { HomeStackParamList, RootTabParamList } from '@types';
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Appbar, Avatar, Button, Card, Text, useTheme } from 'react-native-paper';

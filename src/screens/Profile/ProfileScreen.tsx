@@ -1,8 +1,8 @@
 import { useAuthContext } from '@context';
-import { ProfileStackParamList, RootStackParamList, RootTabParamList } from '@navigation/types';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { ProfileStackParamList, RootStackParamList, RootTabParamList } from '@types';
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Appbar, Avatar, Button, List, Text, useTheme } from 'react-native-paper';
@@ -10,8 +10,8 @@ import { Appbar, Avatar, Button, List, Text, useTheme } from 'react-native-paper
 type Props = CompositeScreenProps<
   NativeStackScreenProps<ProfileStackParamList, 'ProfileScreen'>,
   CompositeScreenProps<
-    BottomTabScreenProps<RootTabParamList>,
-    NativeStackScreenProps<RootStackParamList>
+    BottomTabScreenProps<RootTabParamList, 'ProfileStack'>,
+    NativeStackScreenProps<RootStackParamList, 'Root'>
   >
 >;
 

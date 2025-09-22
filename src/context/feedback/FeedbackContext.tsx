@@ -1,3 +1,4 @@
+import { FeedbackContextData, NotifyOptions, ToastOptions } from '@types';
 import React, {
   createContext,
   ReactNode,
@@ -8,8 +9,6 @@ import React, {
   useState,
 } from 'react';
 import { Button, Dialog, Portal, Snackbar, Text } from 'react-native-paper';
-
-import { FeedbackContextData, NotifyOptions, ToastOptions } from '../types';
 
 const FeedbackContext = createContext<FeedbackContextData | null>(null);
 

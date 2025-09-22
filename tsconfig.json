@@ -4,14 +4,15 @@
     "strict": true,
     "baseUrl": "./src",
     "paths": {
+      "@assets/*": ["../assets/*"],
       "@components/*": ["components/*"],
+      "@context/*": ["context/*"],
+      "@navigation/*": ["navigation/*"],
       "@screens/*": ["screens/*"],
       "@services/*": ["services/*"],
-      "@context/*": ["context/*"],
       "@theme/*": ["theme/*"],
-      "@utils/*": ["utils/*"],
-      "@navigation/*": ["navigation/*"],
-      "@assets/*": ["../assets/*"]
+      "@types/*": ["types/*"],
+      "@utils/*": ["utils/*"]
     }
   },
   "include": ["src"],

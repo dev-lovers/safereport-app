@@ -1,8 +1,7 @@
 import { createNativeStackNavigator, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { DirectionsScreen, MapScreen, PlaceSearchScreen } from '@screens';
+import { MapStackParamList } from '@types';
 import React from 'react';
-
-import { MapStackParamList } from '../types';
 
 export type MapStackScreenProps<T extends keyof MapStackParamList> = NativeStackScreenProps<
   MapStackParamList,

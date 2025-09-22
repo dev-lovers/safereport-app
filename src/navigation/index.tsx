@@ -1,5 +1,6 @@
 import { CustomTabBarButton } from '@components';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { RootTabParamList } from '@types';
 import React from 'react';
 import { useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +10,6 @@ import HomeStack from './tabs/HomeStack';
 import MapStack from './tabs/MapStack';
 import ProfileStack from './tabs/ProfileStack';
 import ReportStack from './tabs/ReportStack';
-import { RootTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
