@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { reverseGeocodeCoordinates } from '@services';
 import { Place, PlacesContextData, Result } from '@types';
 import React, {
   createContext,
@@ -10,6 +11,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
+
+import { useAppContext } from '../app/AppContext';
 
 const RECENTS_KEY = '@safereport:directions:recent_places_v1';
 const RECENTS_LIMIT = 15;
@@ -42,6 +45,8 @@ export const PlacesProvider = ({ children }: { children: ReactNode }) => {
   const [recents, setRecents] = useState<Place[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const mutatedRef = useRef(false);
+  const seededRef = useRef(false);
+  const { userLocation } = useAppContext();
 
   useEffect(() => {
     (async () => {
@@ -73,6 +78,45 @@ export const PlacesProvider = ({ children }: { children: ReactNode }) => {
       }
     })();
   }, []);
+
+  useEffect(() => {
+    if (!userLocation) return;
+
+    if (seededRef.current) return;
+
+    if (selectedOrigin || selectedDestination) return;
+
+    seededRef.current = true;
+
+    const minimal: Place = {
+      id: 'user-location',
+      address: '',
+      description: 'Seu Local',
+      latitude: userLocation.latitude,
+      longitude: userLocation.longitude,
+    };
+
+    setSelectedOrigin(minimal);
+
+    (async () => {
+      try {
+        const p = await reverseGeocodeCoordinates(userLocation.latitude, userLocation.longitude);
+
+        setSelectedOrigin((prev: Place | null): Place | null => {
+          if (prev?.id !== 'user-location') return prev;
+          return {
+            ...prev,
+            address: p?.address ?? minimal.address,
+            description: p?.description ?? minimal.description,
+            latitude: p?.latitude ?? minimal.latitude,
+            longitude: p?.longitude ?? minimal.longitude,
+          };
+        });
+      } catch (e) {
+        if (__DEV__) console.warn('Reverse geocode falhou:', e);
+      }
+    })();
+  }, [userLocation, selectedOrigin, selectedDestination]);
 
   const setOrigin = useCallback((p: Place | null) => {
     setSelectedOrigin(p);

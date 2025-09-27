@@ -206,12 +206,7 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     userLocation,
   ]);
 
-  const placeholder =
-    target === 'origin'
-      ? carry?.useUserLocationAsOrigin
-        ? 'Seu Local'
-        : 'Informe o local de partida'
-      : 'Informe o destino';
+  const placeholder = target === 'origin' ? 'Informe o ponto de partida' : 'Informe o destino';
 
   const emptyTitle = searching
     ? trimmed

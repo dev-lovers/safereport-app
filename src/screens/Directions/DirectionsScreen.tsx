@@ -1,9 +1,8 @@
 import { useAppContext, useDirectionsContext, usePlacesContext } from '@context';
 import { MapStackScreenProps } from '@navigation/stacks/MapStack';
 import { useFocusEffect } from '@react-navigation/native';
-import { reverseGeocodeCoordinates } from '@services';
 import { Place, TravelMode } from '@types';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { IconButton, List, SegmentedButtons, TextInput, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,9 +13,24 @@ const RAIL_PADDING = 8;
 
 type Props = MapStackScreenProps<'DirectionsScreen'>;
 
+type SwapIn = { origin?: Place | null; destination?: Place | null };
+type SwapOut = { origin?: Place | null; destination?: Place | null };
+
+const swapRoute = ({ origin, destination }: SwapIn): SwapOut => {
+  if (origin && destination) return { origin: destination, destination: origin };
+  if (origin && !destination) return { origin: null, destination: origin };
+  if (!origin && destination) return { origin: destination, destination: null };
+  return { origin: null, destination: null };
+};
+
+const placeholderFor = (target: 'origin' | 'destination', hasValue: boolean) => {
+  if (hasValue) return undefined;
+  return target === 'origin' ? 'Informe o ponto de partida >' : 'Informe o destino >';
+};
+
 export default function DirectionsScreen({ navigation }: Props) {
   const { colors } = useTheme();
-  const { userLocation, fetchUserLocation } = useAppContext();
+  const { fetchUserLocation } = useAppContext();
   const {
     selectedOrigin,
     selectedDestination,
@@ -33,90 +47,40 @@ export default function DirectionsScreen({ navigation }: Props) {
   );
 
   const { setDraft } = useDirectionsContext();
-
-  const [originOnTop, setOriginOnTop] = useState(true);
   const [travelMode, setTravelMode] = useState<TravelMode>('car');
-  const seededRef = useRef(false);
-
-  const destRef = useRef(selectedDestination);
-  useEffect(() => {
-    destRef.current = selectedDestination;
-  }, [selectedDestination]);
 
   useFocusEffect(
     useCallback(() => {
-      let cancelled = false;
-      seededRef.current = false;
-
-      (async () => {
-        try {
-          await fetchUserLocation();
-        } catch {}
-        if (!cancelled && !destRef.current) {
-          setDestination(null);
-        }
-      })();
-
-      return () => {
-        cancelled = true;
-      };
-    }, [fetchUserLocation, setDestination]),
+      fetchUserLocation().catch(() => {});
+      return () => {};
+    }, [fetchUserLocation]),
   );
 
-  useEffect(() => {
-    if (!userLocation || seededRef.current) return;
-    let cancelled = false;
-    seededRef.current = true;
-
-    const minimal: Place = {
-      id: 'user-location',
-      address: '',
-      description: 'Seu Local',
-      latitude: userLocation.latitude,
-      longitude: userLocation.longitude,
-    };
-
-    setOrigin(minimal);
-
-    (async () => {
-      try {
-        const p = await reverseGeocodeCoordinates(userLocation.latitude, userLocation.longitude);
-        if (cancelled || !p) return;
-        setOrigin({
-          id: 'user-location',
-          address: p.address ?? minimal.address,
-          description: p.description ?? minimal.description,
-          latitude: p.latitude ?? minimal.latitude,
-          longitude: p.longitude ?? minimal.longitude,
-        });
-      } catch (err) {
-        if (__DEV__) console.warn('Reverse geocode falhou:', err);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userLocation, setOrigin]);
-
   const onSwap = useCallback(() => {
-    setOriginOnTop(prev => !prev);
-    const o = selectedOrigin ?? null;
-    const d = selectedDestination ?? null;
-    setOrigin(d);
-    setDestination(o);
-  }, [selectedOrigin, selectedDestination, setOrigin, setDestination]);
+    const { origin, destination } = swapRoute({
+      origin: selectedOrigin ?? null,
+      destination: selectedDestination ?? null,
+    });
 
-  const originValue =
-    selectedOrigin?.id === 'user-location' ? '' : selectedOrigin?.description ?? '';
-  const destValue =
-    selectedDestination?.id === 'user-location' ? '' : selectedDestination?.description ?? '';
+    setOrigin(origin ?? null);
+    setDestination(destination ?? null);
 
-  const topValue = originOnTop ? originValue : destValue;
-  const bottomValue = originOnTop ? destValue : originValue;
+    setDraft({
+      origin: origin ?? undefined,
+      destination: destination ?? undefined,
+      travelMode,
+    });
+  }, [selectedOrigin, selectedDestination, travelMode, setOrigin, setDestination, setDraft]);
 
-  const topPlaceholder = originOnTop ? 'Seu Local' : 'Informe o ponto de partida >';
-  const bottomPlaceholder = originOnTop ? 'Informe o destino >' : 'Seu Local';
+  const topValue =
+    (selectedOrigin?.id === 'user-location' ? 'Seu Local' : selectedOrigin?.description) ?? '';
+  const bottomValue =
+    (selectedDestination?.id === 'user-location'
+      ? 'Seu Local'
+      : selectedDestination?.description) ?? '';
+
+  const topPlaceholder = placeholderFor('origin', !!topValue);
+  const bottomPlaceholder = placeholderFor('destination', !!bottomValue);
 
   const goToPlaceSearch = useCallback(
     (target: 'origin' | 'destination') => {
@@ -137,10 +101,14 @@ export default function DirectionsScreen({ navigation }: Props) {
 
   const onPressRecent = useCallback(
     (place: Place) => {
-      const target: 'origin' | 'destination' = originOnTop ? 'destination' : 'origin';
+      const chooseTarget: 'origin' | 'destination' = !selectedDestination
+        ? 'destination'
+        : !selectedOrigin
+        ? 'origin'
+        : 'destination';
 
-      const nextOrigin = target === 'origin' ? place : selectedOrigin ?? null;
-      const nextDestination = target === 'destination' ? place : selectedDestination ?? null;
+      const nextOrigin = chooseTarget === 'origin' ? place : selectedOrigin ?? null;
+      const nextDestination = chooseTarget === 'destination' ? place : selectedDestination ?? null;
 
       setOrigin(nextOrigin);
       setDestination(nextDestination);
@@ -155,7 +123,6 @@ export default function DirectionsScreen({ navigation }: Props) {
       navigation.navigate('MapScreen', { confirmStart: true, source: 'DirectionsFlow' } as any);
     },
     [
-      originOnTop,
       selectedOrigin,
       selectedDestination,
       travelMode,
@@ -167,13 +134,8 @@ export default function DirectionsScreen({ navigation }: Props) {
     ],
   );
 
-  const topIcon = originOnTop
-    ? { icon: 'record-circle', color: colors.primary, size: 16 }
-    : { icon: 'circle-outline', color: colors.onPrimaryContainer, size: 16 };
-
-  const bottomIcon = originOnTop
-    ? { icon: 'map-marker', color: colors.tertiary, size: 18 }
-    : { icon: 'record-circle', color: colors.primary, size: 16 };
+  const topIcon = { icon: 'record-circle', color: colors.primary, size: 16 };
+  const bottomIcon = { icon: 'map-marker', color: colors.tertiary, size: 18 };
 
   const renderRecent = ({ item }: { item: Place }) => (
     <List.Item

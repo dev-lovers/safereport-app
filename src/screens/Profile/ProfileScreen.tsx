@@ -85,9 +85,10 @@ export default function ProfileScreen({ navigation }: Props) {
               recursos.
             </Text>
             <Button
+              disabled
               mode="contained"
-              onPress={() => navigation.navigate('AuthScreen')}
               style={{ width: '100%' }}
+              onPress={() => navigation.navigate('AuthScreen')}
             >
               Entrar ou Criar Conta
             </Button>

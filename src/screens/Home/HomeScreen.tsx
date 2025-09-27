@@ -46,8 +46,9 @@ export default function HomeScreen({ navigation }: Props) {
           />
           <Card.Content>
             <Text variant="bodyMedium" style={{ marginBottom: 8 }}>
-              Este aplicativo foi criado para facilitar o envio de denúncias anônimas com
-              geolocalização. Sua colaboração pode tornar a cidade mais segura.
+              Aplicativo desenvolvido para exibir ocorrências criminais em mapa conforme sua
+              localização, indicar rotas seguras até o destino e permitir o envio de denúncias. Sua
+              participação ajuda a tornar a cidade mais segura.
             </Text>
             <Button
               mode="contained"
