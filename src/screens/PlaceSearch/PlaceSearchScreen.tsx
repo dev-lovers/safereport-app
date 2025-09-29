@@ -28,13 +28,14 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
   const { recents, setOrigin, setDestination, addRecent } = usePlacesContext();
   const { draft, setDraft } = useDirectionsContext();
 
+  const lastSuggestQ = useRef('');
+  const lastSearchQ = useRef('');
+
   const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<Place[]>([]);
   const [suggestions, setSuggestions] = useState<Place[]>([]);
   const [loadingSuggest, setLoadingSuggest] = useState(false);
-  const lastSuggestQ = useRef('');
-  const lastSearchQ = useRef('');
 
   const recentPlaces = useMemo(
     () => [...recents].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0)),
@@ -43,6 +44,7 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
 
   const userLocPlace = useMemo<Place | undefined>(() => {
     if (!userLocation) return undefined;
+
     return {
       id: 'user-location',
       address: '',
@@ -59,27 +61,37 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
 
   const sections = useMemo<Section[]>(() => {
     const s: Section[] = [];
+
     if (showResults) s.push({ title: 'Resultados', kind: 'results', data: results });
     else if (showSuggestions)
       s.push({ title: 'Sugestões', kind: 'suggestions', data: suggestions });
+
     if (recentPlaces.length > 0) s.push({ title: 'Recentes', kind: 'recents', data: recentPlaces });
+
     return s;
   }, [showResults, showSuggestions, results, suggestions, recentPlaces]);
 
   const onSearch = useCallback(async () => {
     const q = trimmed;
+
     if (!q) {
       setResults([]);
       return;
     }
+
     try {
       setLoading(true);
+
       lastSearchQ.current = q;
+
       const place = await geocodeAddress(q);
+
       if (lastSearchQ.current !== q) return;
+
       setResults(place ? [place] : []);
     } catch (err) {
       if (__DEV__) console.error('Erro ao buscar endereços:', err);
+
       setResults([]);
     } finally {
       setLoading(false);
@@ -88,21 +100,27 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     const q = trimmed;
+
     if (q.length < 2) {
       setSuggestions([]);
       return;
     }
+
     let cancelled = false;
+
     const t = setTimeout(async () => {
       try {
         setLoadingSuggest(true);
         lastSuggestQ.current = q;
+
         const s = await getPlaceSuggestions(q);
+
         if (!cancelled && lastSuggestQ.current === q) {
           setSuggestions(s ?? []);
         }
       } catch (err) {
         if (__DEV__) console.error('Erro ao obter sugestões:', err);
+
         if (!cancelled) setSuggestions([]);
       } finally {
         if (!cancelled) setLoadingSuggest(false);
@@ -110,6 +128,7 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     }, 250);
     return () => {
       cancelled = true;
+
       clearTimeout(t);
     };
   }, [trimmed]);
@@ -122,23 +141,31 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
       if (place.id !== 'user-location') await addRecent({ ...place, timestamp: Date.now() });
 
       const patch: Partial<{ origin: Place; destination: Place; travelMode: TravelMode }> = {};
+
       const mode = carry?.travelMode as TravelMode | undefined;
 
       if (target === 'origin') {
         patch.origin = place;
+
         if (carry?.otherPlace) patch.destination = carry.otherPlace;
       } else {
         patch.destination = place;
+
         const originWhenUserLoc = carry?.useUserLocationAsOrigin
           ? carry?.otherPlace ?? userLocPlace
           : carry?.otherPlace;
+
         if (originWhenUserLoc) patch.origin = originWhenUserLoc;
       }
+
       if (mode) patch.travelMode = mode;
 
       setDraft(patch);
+
       const finalOrigin = patch.origin ?? draft.origin;
+
       const finalDestination = patch.destination ?? draft.destination;
+
       const hasBoth = Boolean(finalOrigin && finalDestination);
 
       if (hasBoth) {
@@ -165,9 +192,12 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
 
   const onUseMyLocation = useCallback(async () => {
     if (!userLocation) return;
+
     let enriched: Partial<Place> = {};
+
     try {
       const rg = await reverseGeocodeCoordinates(userLocation.latitude, userLocation.longitude);
+
       enriched = { address: rg?.address ?? '', description: rg?.description ?? 'Seu Local' };
     } catch {}
 
@@ -184,11 +214,15 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     const patch: Partial<{ origin: Place; destination: Place; travelMode: TravelMode }> = {
       origin: p,
     };
+
     if (carry?.otherPlace) patch.destination = carry.otherPlace;
+
     if (carry?.travelMode) patch.travelMode = carry.travelMode as TravelMode;
 
     setDraft(patch);
+
     const finalDestination = patch.destination ?? draft.destination;
+
     const hasBoth = Boolean(patch.origin && finalDestination);
 
     if (hasBoth) {
@@ -213,6 +247,7 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
       ? `Sem resultados para "${trimmed}"`
       : 'Nenhum resultado'
     : 'Nenhum recente';
+
   const emptyDescription = searching
     ? 'Tente outro termo ou verifique a ortografia.'
     : 'Endereços selecionados aparecerão aqui.';

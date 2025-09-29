@@ -40,14 +40,24 @@ export default function DirectionsScreen({ navigation }: Props) {
     setDestination,
     addRecent,
   } = usePlacesContext();
+  const { setDraft } = useDirectionsContext();
+
+  const [travelMode, setTravelMode] = useState<TravelMode>('car');
 
   const recentPlaces = useMemo(
     () => [...recents].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0)),
     [recents],
   );
 
-  const { setDraft } = useDirectionsContext();
-  const [travelMode, setTravelMode] = useState<TravelMode>('car');
+  const topValue =
+    (selectedOrigin?.id === 'user-location' ? 'Seu Local' : selectedOrigin?.description) ?? '';
+  const bottomValue =
+    (selectedDestination?.id === 'user-location'
+      ? 'Seu Local'
+      : selectedDestination?.description) ?? '';
+
+  const topPlaceholder = placeholderFor('origin', !!topValue);
+  const bottomPlaceholder = placeholderFor('destination', !!bottomValue);
 
   useFocusEffect(
     useCallback(() => {
@@ -72,19 +82,10 @@ export default function DirectionsScreen({ navigation }: Props) {
     });
   }, [selectedOrigin, selectedDestination, travelMode, setOrigin, setDestination, setDraft]);
 
-  const topValue =
-    (selectedOrigin?.id === 'user-location' ? 'Seu Local' : selectedOrigin?.description) ?? '';
-  const bottomValue =
-    (selectedDestination?.id === 'user-location'
-      ? 'Seu Local'
-      : selectedDestination?.description) ?? '';
-
-  const topPlaceholder = placeholderFor('origin', !!topValue);
-  const bottomPlaceholder = placeholderFor('destination', !!bottomValue);
-
   const goToPlaceSearch = useCallback(
     (target: 'origin' | 'destination') => {
       const otherPlace = target === 'origin' ? selectedDestination : selectedOrigin;
+
       navigation.navigate('PlaceSearchScreen', {
         target,
         initialQuery: '',
@@ -108,9 +109,11 @@ export default function DirectionsScreen({ navigation }: Props) {
         : 'destination';
 
       const nextOrigin = chooseTarget === 'origin' ? place : selectedOrigin ?? null;
+
       const nextDestination = chooseTarget === 'destination' ? place : selectedDestination ?? null;
 
       setOrigin(nextOrigin);
+
       setDestination(nextDestination);
 
       if (place.id !== 'user-location') addRecent({ ...place, timestamp: Date.now() });
@@ -120,6 +123,7 @@ export default function DirectionsScreen({ navigation }: Props) {
         destination: nextDestination ?? undefined,
         travelMode,
       });
+
       navigation.navigate('MapScreen', { confirmStart: true, source: 'DirectionsFlow' } as any);
     },
     [

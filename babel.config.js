@@ -13,6 +13,7 @@ module.exports = function (api) {
             '@assets': './assets',
             '@components': './src/components',
             '@context': './src/context',
+            '@hooks': './src/hooks',
             '@navigation': './src/navigation',
             '@screens': './src/screens',
             '@services': './src/services',

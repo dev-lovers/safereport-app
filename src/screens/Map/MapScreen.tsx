@@ -1,6 +1,8 @@
 import { OccurrenceMarker, OccurrenceModal } from '@components';
 import { useAppContext, useDirectionsContext, usePublishEvent } from '@context';
+import { useRouteFlow } from '@hooks';
 import { MapStackScreenProps } from '@navigation/stacks/MapStack';
+import { useFocusEffect } from '@react-navigation/native';
 import { getOccurrencesByCoordinates } from '@services';
 import { Occurrence, Place } from '@types';
 import * as Device from 'expo-device';
@@ -24,42 +26,42 @@ type Props = MapStackScreenProps<'MapScreen'>;
 export default function MapScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
   const { userLocation, permissionStatus, lastLocError, fetchUserLocation } = useAppContext();
-  const { draft, active, status, lastError, startFromDraft, recalculate, end } =
+  const { draft, active, status, lastError, startFromDraft, recalculate, isActive } =
     useDirectionsContext();
   const publish = usePublishEvent();
+  const { endFlow, clearDraftIfCancelledOnFocus } = useRouteFlow();
 
   const mapRef = useRef<MapView>(null);
+  const didCenterOnce = useRef(false);
+  const suppressDirty = useRef(false);
+  const lastFetchedRegionRef = useRef<Region | null>(null);
+  const seqRef = useRef(0);
+  const lastQuery = useRef<{ lat: number; lng: number } | null>(null);
 
   const [occurrences, setOccurrences] = useState<Occurrence[]>([]);
   const [markersLoading, setMarkersLoading] = useState(true);
   const [mapReady, setMapReady] = useState(false);
   const [selectedOccurrence, setSelectedOccurrence] = useState<Occurrence | null>(null);
-  const didCenterOnce = useRef(false);
-
+  const [isDirty, setIsDirty] = useState(false);
   const [currentRegion, setCurrentRegion] = useState<Region>({
     latitude: -14.235004,
     longitude: -51.92528,
     latitudeDelta: 25,
     longitudeDelta: 25,
   });
-
-  const [isDirty, setIsDirty] = useState(false);
-  const suppressDirty = useRef(false);
-  const lastFetchedRegionRef = useRef<Region | null>(null);
-
   const [shouldShowZoomControls, setShouldShowZoomControls] = useState(false);
-
-  useEffect(() => {
-    const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
-    const isEmulator = isNative && !Device.isDevice;
-    setShouldShowZoomControls(isEmulator);
-  }, []);
+  const [showConfirm, setShowConfirm] = useState<boolean>(false);
+  const [currentCam, setCurrentCam] = useState<Region | null>(null);
 
   const origin = draft.origin;
   const destination = draft.destination;
+  const activeOrigin = active?.origin ?? null;
+  const activeDestination = active?.destination ?? null;
+  const showActive = isActive;
+  const hasDraftEnds = Boolean(draft.origin || draft.destination);
+  const showDraftSelection = !isActive && hasDraftEnds;
   const confirmStartParam = route.params?.confirmStart === true;
   const hasBothEnds = Boolean(origin && destination);
-  const [showConfirm, setShowConfirm] = useState<boolean>(false);
 
   const fallbackRegion: Region = useMemo(
     () => ({ latitude: -14.235004, longitude: -51.92528, latitudeDelta: 25, longitudeDelta: 25 }),
@@ -78,28 +80,56 @@ export default function MapScreen({ navigation, route }: Props) {
 
   const initialRegion: Region = userLocation ? region : fallbackRegion;
 
-  useEffect(() => {
-    setCurrentRegion(initialRegion);
-  }, [initialRegion.latitude, initialRegion.longitude]);
-
-  useEffect(() => {
-    if (mapRef.current && userLocation && mapReady && !didCenterOnce.current) {
-      suppressDirty.current = true;
-      mapRef.current.animateToRegion(region, 1000);
-      didCenterOnce.current = true;
-    }
-  }, [mapReady, region, userLocation]);
-
-  const seqRef = useRef(0);
-  const lastQuery = useRef<{ lat: number; lng: number } | null>(null);
   const nearlyEqual = (a: number, b: number, eps = 1e-5) => Math.abs(a - b) < eps;
+
+  const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+  const movedEnough = useCallback((a: Region, b: Region) => {
+    const dLat = Math.abs(a.latitude - b.latitude);
+
+    const dLng = Math.abs(a.longitude - b.longitude);
+
+    const dZoom =
+      Math.abs(a.latitudeDelta - b.latitudeDelta) + Math.abs(a.longitudeDelta - b.longitudeDelta);
+
+    return dLat > 0.002 || dLng > 0.002 || dZoom > 0.004;
+  }, []);
+
+  const coordsOf = useCallback(
+    (p: Place): LatLng => ({ latitude: p.latitude, longitude: p.longitude }),
+    [],
+  );
+
+  const fmtDistance = (m?: number) => {
+    if (!m && m !== 0) return '';
+
+    if (m < 1000) return `${Math.round(m)} m`;
+
+    return `${(m / 1000).toFixed(1)} km`;
+  };
+
+  const fmtDuration = (s?: number) => {
+    if (!s && s !== 0) return '';
+
+    const min = Math.round(s / 60);
+
+    if (min < 60) return `${min} min`;
+
+    const h = Math.floor(min / 60);
+
+    const rm = min % 60;
+
+    return `${h} h ${rm} min`;
+  };
 
   const fetchOccurrences = useCallback(
     async (lat?: number, lng?: number, regionSnapshot?: Region) => {
       const hasCenter = lat != null && lng != null;
+
       if (!hasCenter && !userLocation) return;
 
       const latitude = hasCenter ? (lat as number) : (userLocation!.latitude as number);
+
       const longitude = hasCenter ? (lng as number) : (userLocation!.longitude as number);
 
       if (
@@ -109,6 +139,7 @@ export default function MapScreen({ navigation, route }: Props) {
       ) {
         return;
       }
+
       lastQuery.current = { lat: latitude, lng: longitude };
 
       const mySeq = ++seqRef.current;
@@ -116,10 +147,13 @@ export default function MapScreen({ navigation, route }: Props) {
       setMarkersLoading(true);
       try {
         const results = await getOccurrencesByCoordinates(latitude, longitude);
+
         if (mySeq !== seqRef.current) return;
 
         setOccurrences(results);
+
         lastFetchedRegionRef.current = regionSnapshot ?? currentRegion;
+
         setIsDirty(false);
 
         if (results.length === 0) {
@@ -127,6 +161,7 @@ export default function MapScreen({ navigation, route }: Props) {
         }
       } catch (error) {
         if (mySeq !== seqRef.current) return;
+
         publish({
           type: 'dialog',
           title: 'Falha ao carregar ocorrências',
@@ -143,56 +178,129 @@ export default function MapScreen({ navigation, route }: Props) {
     [publish, userLocation, currentRegion],
   );
 
-  useEffect(() => {
-    if (mapReady && userLocation) {
-      fetchOccurrences(userLocation.latitude, userLocation.longitude, currentRegion);
-    }
-  }, [mapReady, userLocation?.latitude, userLocation?.longitude, currentRegion, fetchOccurrences]);
-
-  const coordsOf = useCallback(
-    (p: Place): LatLng => ({ latitude: p.latitude, longitude: p.longitude }),
-    [],
-  );
-
-  useEffect(() => {
-    if (!mapReady || !mapRef.current) return;
-
-    const padding = { top: 100, right: 60, bottom: 220, left: 60 };
-
-    if (origin && destination) {
-      suppressDirty.current = true;
-      mapRef.current.fitToCoordinates([coordsOf(origin), coordsOf(destination)], {
-        edgePadding: padding,
-        animated: true,
-      });
-    } else if (origin || destination) {
-      const p = origin ?? destination!;
-      suppressDirty.current = true;
-      mapRef.current.animateToRegion(
-        { latitude: p.latitude, longitude: p.longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 },
-        800,
-      );
-    }
-  }, [mapReady, origin, destination, coordsOf]);
-
   const fitToRoute = useCallback((coords: LatLng[]) => {
     if (!mapRef.current || coords.length === 0) return;
+
     suppressDirty.current = true;
+
     mapRef.current.fitToCoordinates(coords, {
       edgePadding: { top: 100, right: 60, bottom: 220, left: 60 },
       animated: true,
     });
   }, []);
 
+  const handleZoom = useCallback(
+    (step: 1 | -1) => {
+      if (!mapRef.current) return;
+
+      const base = currentCam ?? currentRegion;
+
+      const factor = step > 0 ? 0.5 : 2;
+
+      const next: Region = {
+        ...base,
+        latitudeDelta: clamp(base.latitudeDelta * factor, 0.002, 50),
+        longitudeDelta: clamp(base.longitudeDelta * factor, 0.002, 50),
+      };
+
+      suppressDirty.current = true;
+
+      mapRef.current.animateToRegion(next, 250);
+
+      setCurrentCam(next);
+
+      setCurrentRegion(next);
+    },
+    [currentCam, currentRegion],
+  );
+
+  const handleConfirmStart = useCallback(async () => {
+    setShowConfirm(false);
+
+    navigation.setParams({ confirmStart: undefined });
+
+    await startFromDraft();
+  }, [startFromDraft, navigation]);
+
+  const handleCancelStart = useCallback(() => {
+    setShowConfirm(false);
+
+    navigation.setParams({ confirmStart: undefined });
+  }, [navigation]);
+
+  const handleRecalculate = useCallback(async () => {
+    await recalculate();
+  }, [recalculate]);
+
+  const handleEndRoute = useCallback(() => {
+    endFlow('preserve-user');
+
+    navigation.setParams({ confirmStart: undefined });
+  }, [endFlow, navigation]);
+
+  useEffect(() => {
+    const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
+
+    const isEmulator = isNative && !Device.isDevice;
+
+    setShouldShowZoomControls(isEmulator);
+  }, []);
+
+  useEffect(() => {
+    setCurrentRegion(initialRegion);
+  }, [initialRegion.latitude, initialRegion.longitude]);
+
+  useEffect(() => {
+    if (mapRef.current && userLocation && mapReady && !didCenterOnce.current) {
+      suppressDirty.current = true;
+
+      mapRef.current.animateToRegion(region, 1000);
+
+      didCenterOnce.current = true;
+    }
+  }, [mapReady, region, userLocation]);
+
+  useEffect(() => {
+    if (mapReady && userLocation) {
+      fetchOccurrences(userLocation.latitude, userLocation.longitude, currentRegion);
+    }
+  }, [mapReady, userLocation?.latitude, userLocation?.longitude, currentRegion, fetchOccurrences]);
+
+  useEffect(() => {
+    if (!mapReady || !mapRef.current) return;
+
+    if (active) return;
+
+    const padding = { top: 100, right: 60, bottom: 220, left: 60 };
+
+    if (origin && destination) {
+      suppressDirty.current = true;
+
+      mapRef.current.fitToCoordinates([coordsOf(origin), coordsOf(destination)], {
+        edgePadding: padding,
+        animated: true,
+      });
+    } else if (origin || destination) {
+      const p = origin ?? destination!;
+
+      suppressDirty.current = true;
+
+      mapRef.current.animateToRegion(
+        { latitude: p.latitude, longitude: p.longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 },
+        800,
+      );
+    }
+  }, [mapReady, active, origin, destination, coordsOf]);
+
   useEffect(() => {
     if (confirmStartParam && hasBothEnds) {
       setShowConfirm(true);
-      navigation.setParams({ confirmStart: false });
     }
-  }, [confirmStartParam, hasBothEnds, navigation]);
+  }, [confirmStartParam, hasBothEnds]);
 
   useEffect(() => {
     if (!lastLocError) return;
+
     publish({ type: 'toast', message: lastLocError.message || 'Falha ao obter sua localização.' });
   }, [lastLocError, publish]);
 
@@ -204,68 +312,11 @@ export default function MapScreen({ navigation, route }: Props) {
     if (active?.coords?.length) fitToRoute(active.coords);
   }, [active, fitToRoute]);
 
-  const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-  const [currentCam, setCurrentCam] = useState<Region | null>(null);
-
-  const movedEnough = useCallback((a: Region, b: Region) => {
-    const dLat = Math.abs(a.latitude - b.latitude);
-    const dLng = Math.abs(a.longitude - b.longitude);
-    const dZoom =
-      Math.abs(a.latitudeDelta - b.latitudeDelta) + Math.abs(a.longitudeDelta - b.longitudeDelta);
-    return dLat > 0.002 || dLng > 0.002 || dZoom > 0.004;
-  }, []);
-
-  const handleZoom = useCallback(
-    (step: 1 | -1) => {
-      if (!mapRef.current) return;
-      const base = currentCam ?? currentRegion;
-      const factor = step > 0 ? 0.5 : 2;
-      const next: Region = {
-        ...base,
-        latitudeDelta: clamp(base.latitudeDelta * factor, 0.002, 50),
-        longitudeDelta: clamp(base.longitudeDelta * factor, 0.002, 50),
-      };
-      suppressDirty.current = true;
-      mapRef.current.animateToRegion(next, 250);
-      setCurrentCam(next);
-      setCurrentRegion(next);
-    },
-    [currentCam, currentRegion],
-  );
-
-  const handleConfirmStart = useCallback(async () => {
-    setShowConfirm(false);
-    await startFromDraft();
-  }, [startFromDraft]);
-
-  const handleCancelStart = useCallback(() => {
-    setShowConfirm(false);
-  }, []);
-
-  const handleRecalculate = useCallback(async () => {
-    await recalculate();
-  }, [recalculate]);
-
-  const handleEndRoute = useCallback(() => {
-    end();
-  }, [end]);
-
-  const fmtDistance = (m?: number) => {
-    if (!m && m !== 0) return '';
-    if (m < 1000) return `${Math.round(m)} m`;
-    return `${(m / 1000).toFixed(1)} km`;
-  };
-  const fmtDuration = (s?: number) => {
-    if (!s && s !== 0) return '';
-    const min = Math.round(s / 60);
-    if (min < 60) return `${min} min`;
-    const h = Math.floor(min / 60);
-    const rm = min % 60;
-    return `${h} h ${rm} min`;
-  };
+  useFocusEffect(clearDraftIfCancelledOnFocus(route.params?.confirmStart));
 
   const routeMarkers = useMemo(() => {
     if (!origin && !destination) return null;
+
     return (
       <>
         {origin && (
@@ -290,8 +341,9 @@ export default function MapScreen({ navigation, route }: Props) {
 
   const routePolyline = useMemo(() => {
     if (!active?.coords?.length) return null;
+
     return <Polyline coordinates={active.coords} strokeWidth={5} strokeColor={colors.primary} />;
-  }, [active?.coords, colors.primary]);
+  }, [active, colors.primary]);
 
   return (
     <View style={styles.container}>
@@ -314,14 +366,17 @@ export default function MapScreen({ navigation, route }: Props) {
           onMapReady={() => setMapReady(true)}
           onRegionChangeComplete={r => {
             setCurrentRegion(r);
+
             setCurrentCam(r);
 
             if (suppressDirty.current) {
               suppressDirty.current = false;
+
               return;
             }
 
             const last = lastFetchedRegionRef.current ?? r;
+
             setIsDirty(movedEnough(r, last));
           }}
           style={styles.map}
@@ -333,7 +388,26 @@ export default function MapScreen({ navigation, route }: Props) {
               onPress={() => setSelectedOccurrence(occurrence)}
             />
           ))}
-          {routeMarkers}
+          {showDraftSelection && routeMarkers}
+          {showActive && activeOrigin && (
+            <Marker
+              identifier="active-origin"
+              coordinate={{ latitude: activeOrigin.latitude, longitude: activeOrigin.longitude }}
+              title={activeOrigin.description || 'Origem'}
+              description={activeOrigin.address}
+            />
+          )}
+          {showActive && activeDestination && (
+            <Marker
+              identifier="active-destination"
+              coordinate={{
+                latitude: activeDestination.latitude,
+                longitude: activeDestination.longitude,
+              }}
+              title={activeDestination.description || 'Destino'}
+              description={activeDestination.address}
+            />
+          )}
           {routePolyline}
         </MapView>
         <View pointerEvents="box-none" style={styles.fabContainer}>
@@ -368,8 +442,10 @@ export default function MapScreen({ navigation, route }: Props) {
                 disabled={permissionStatus === 'denied'}
                 onPress={async () => {
                   await fetchUserLocation();
+
                   if (mapRef.current) {
                     suppressDirty.current = true;
+
                     mapRef.current.animateToRegion(region, 800);
                   }
                 }}
@@ -440,7 +516,7 @@ export default function MapScreen({ navigation, route }: Props) {
       </Portal>
       <Portal>
         <Modal
-          visible={showConfirm && hasBothEnds}
+          visible={showConfirm}
           onDismiss={handleCancelStart}
           contentContainerStyle={[
             styles.confirm,

@@ -13,13 +13,15 @@ const MARKER_BY_REASON_ID: Record<string, any> = {
   // Tentativa/Roubo
   '96992524-ebf7-4008-a999-81a179a91918': require('@assets/images/markers/attempted_robbery.png'),
   // Não identificado
-  '6f855e33-1b82-446d-873f-9a6dc2a843f8': require('@assets/images/markers/unidentified.png'),
+  '6f855e33-1b82-446d-873f-9a6dc2a843f8': require('@assets/images/markers/default.png'),
   // Tiros a esmo
   '35befd16-552d-459c-8e27-44a98c81658d': require('@assets/images/markers/random_shooting.png'),
   // Operação policial
   'b70c8ccc-3c64-4189-8381-66b810a9797d': require('@assets/images/markers/police_operation.png'),
   // Briga
   '49265966-3f99-423f-a920-25ffbd264a37': require('@assets/images/markers/fight.png'),
+  //Disparo Acidental
+  'f264a970-ebc2-4008-b0d4-20c07048256b': require('@assets/images/markers/accidental_discharge.png'),
 
   // Fallback
   default: require('@assets/images/markers/default.png'),

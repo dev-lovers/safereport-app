@@ -140,9 +140,13 @@ export interface DirectionsContextData {
   active: ActiveRoute | null;
   status: RouteStatus;
   lastError: string | null;
-  setDraft: (patch: Partial<DraftRoute>) => void;
-  clearDraft: () => void;
-  startFromDraft: () => Promise<void>;
-  recalculate: () => Promise<void>;
-  end: () => void;
+  setDraft(patch: Partial<DraftRoute>): void;
+  clearDraft(): void;
+  startFromDraft(): Promise<void>;
+  recalculate(): Promise<void>;
+  end(): void;
+  hasDraft: boolean;
+  hasBothEnds: boolean;
+  isActive: boolean;
+  isCalculating: boolean;
 }

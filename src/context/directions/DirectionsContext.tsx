@@ -26,12 +26,13 @@ function reducer(state: typeof initialState, action: Action): typeof initialStat
   switch (action.type) {
     case 'SET_DRAFT': {
       const nextDraft = { ...state.draft, ...action.patch } as DraftRoute;
-      const nextStatus: RouteStatus =
-        nextDraft.origin && nextDraft.destination
-          ? 'draft'
-          : Object.keys(nextDraft).length
-          ? 'draft'
-          : 'idle';
+
+      const hasSomething = Boolean(
+        nextDraft.origin || nextDraft.destination || nextDraft.travelMode,
+      );
+
+      const nextStatus: RouteStatus = hasSomething ? 'draft' : state.active ? 'active' : 'idle';
+
       return { ...state, draft: nextDraft, status: nextStatus, lastError: null };
     }
     case 'CLEAR_DRAFT':
@@ -73,22 +74,29 @@ export const DirectionsProvider: React.FC<React.PropsWithChildren> = ({ children
 
   const end = useCallback(() => {
     inFlight.current?.abort();
+
     inFlight.current = null;
+
     dispatch({ type: 'END' });
   }, []);
 
   const startFromDraft = useCallback(async () => {
-    const { origin, destination, travelMode } = state.draft;
-    if (!origin || !destination || !travelMode) {
-      return;
-    }
+    const { origin, destination } = state.draft;
+
+    const travelMode = state.draft.travelMode ?? 'car';
+
+    if (!origin || !destination || !travelMode) return;
 
     inFlight.current?.abort();
+
     const controller = new AbortController();
+
     inFlight.current = controller;
+
     const mySeq = ++seq.current;
 
     dispatch({ type: 'CALCULATING' });
+
     try {
       const result = await fetchRouteOSRM({
         origin,
@@ -107,9 +115,11 @@ export const DirectionsProvider: React.FC<React.PropsWithChildren> = ({ children
         distanceMeters: result.distanceMeters,
         durationSeconds: result.durationSeconds,
       };
+
       dispatch({ type: 'STARTED', active });
     } catch (err: any) {
       if (err?.name === 'AbortError') return;
+
       dispatch({ type: 'SET_ERROR', message: err?.message ?? 'Falha ao calcular rota' });
     } finally {
       if (inFlight.current === controller) inFlight.current = null;
@@ -118,14 +128,19 @@ export const DirectionsProvider: React.FC<React.PropsWithChildren> = ({ children
 
   const recalculate = useCallback(async () => {
     const { active } = state;
+
     if (!active) return;
 
     inFlight.current?.abort();
+
     const controller = new AbortController();
+
     inFlight.current = controller;
+
     const mySeq = ++seq.current;
 
     dispatch({ type: 'CALCULATING' });
+
     try {
       const result = await fetchRouteOSRM({
         origin: active.origin,
@@ -133,6 +148,7 @@ export const DirectionsProvider: React.FC<React.PropsWithChildren> = ({ children
         travelMode: active.travelMode,
         signal: controller.signal,
       });
+
       if (mySeq !== seq.current) return;
 
       const next: ActiveRoute = {
@@ -141,14 +157,21 @@ export const DirectionsProvider: React.FC<React.PropsWithChildren> = ({ children
         distanceMeters: result.distanceMeters,
         durationSeconds: result.durationSeconds,
       };
+
       dispatch({ type: 'STARTED', active: next });
     } catch (err: any) {
       if (err?.name === 'AbortError') return;
+
       dispatch({ type: 'SET_ERROR', message: err?.message ?? 'Falha ao recalcular rota' });
     } finally {
       if (inFlight.current === controller) inFlight.current = null;
     }
   }, [state.active]);
+
+  const hasDraft = Boolean(state.draft.origin || state.draft.destination || state.draft.travelMode);
+  const hasBothEnds = Boolean(state.draft.origin && state.draft.destination);
+  const isActive = state.status === 'active';
+  const isCalculating = state.status === 'calculating';
 
   const value = useMemo<DirectionsContextData>(
     () => ({
@@ -161,6 +184,10 @@ export const DirectionsProvider: React.FC<React.PropsWithChildren> = ({ children
       startFromDraft,
       recalculate,
       end,
+      hasDraft,
+      hasBothEnds,
+      isActive,
+      isCalculating,
     }),
     [
       state.draft,
@@ -172,6 +199,10 @@ export const DirectionsProvider: React.FC<React.PropsWithChildren> = ({ children
       startFromDraft,
       recalculate,
       end,
+      hasDraft,
+      hasBothEnds,
+      isActive,
+      isCalculating,
     ],
   );
 
@@ -180,6 +211,8 @@ export const DirectionsProvider: React.FC<React.PropsWithChildren> = ({ children
 
 export function useDirectionsContext() {
   const ctx = useContext(DirectionsContext);
+
   if (!ctx) throw new Error('useDirectionsContext deve ser usado dentro do DirectionsProvider');
+
   return ctx;
 }
