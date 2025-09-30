@@ -1,5 +1,5 @@
 import { createNativeStackNavigator, NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ProfileScreen, SettingsScreen } from '@screens';
+import { AboutScreen, PrivacyScreen, ProfileScreen, SettingsScreen } from '@screens';
 import { ProfileStackParamList } from '@types';
 import React from 'react';
 
@@ -23,6 +23,16 @@ export default function ProfileStack() {
           name="SettingsScreen"
           component={SettingsScreen}
           options={{ title: 'Configurações' }}
+        />
+        <Stack.Screen
+          name="PrivacyScreen"
+          component={PrivacyScreen}
+          options={{ title: 'Privacidade' }}
+        />
+        <Stack.Screen
+          name="AboutScreen"
+          component={AboutScreen}
+          options={{ title: 'Sobre o App' }}
         />
       </Stack.Group>
     </Stack.Navigator>

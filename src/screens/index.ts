@@ -5,4 +5,6 @@ export { default as MapScreen } from './Map/MapScreen';
 export { default as PlaceSearchScreen } from './PlaceSearch/PlaceSearchScreen';
 export { default as ProfileScreen } from './Profile/ProfileScreen';
 export { default as ReportScreen } from './Report/ReportScreen';
+export { default as AboutScreen } from './Settings/AboutScreen';
+export { default as PrivacyScreen } from './Settings/PrivacyScreen';
 export { default as SettingsScreen } from './Settings/SettingsScreen';

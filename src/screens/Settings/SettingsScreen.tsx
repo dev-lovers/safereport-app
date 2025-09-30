@@ -112,14 +112,14 @@ export default function SettingsScreen({ navigation }: Props) {
           titleStyle={{ color: colors.onBackground }}
           left={() => <List.Icon icon="shield-lock-outline" color={colors.primary} />}
           right={() => <List.Icon icon="chevron-right" color={colors.onBackground} />}
-          onPress={() => {}}
+          onPress={() => navigation.navigate('PrivacyScreen')}
         />
         <List.Item
           title="Sobre o app"
           titleStyle={{ color: colors.onBackground }}
           left={() => <List.Icon icon="information-outline" color={colors.primary} />}
           right={() => <List.Icon icon="chevron-right" color={colors.onBackground} />}
-          onPress={() => {}}
+          onPress={() => navigation.navigate('AboutScreen')}
         />
       </View>
     </View>
