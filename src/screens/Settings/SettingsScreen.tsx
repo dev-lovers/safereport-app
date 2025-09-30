@@ -1,5 +1,5 @@
 import { useNotificationsContext, usePreferencesContext, usePublishEvent } from '@context';
-import { ProfileStackScreenProps } from '@navigation/stacks/ProfileStack';
+import { ProfileStackScreenProps } from '@navigation/tabs/ProfileStack';
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Appbar, Divider, List, Switch, useTheme } from 'react-native-paper';
@@ -22,7 +22,7 @@ export default function SettingsScreen({ navigation }: Props) {
     try {
       await toggleNotifications();
       setPendingNotifToast(next ? 'enable' : 'disable');
-    } catch (error) {
+    } catch {
       publish({
         type: 'dialog',
         title: 'Falha ao atualizar notificações',
@@ -54,14 +54,14 @@ export default function SettingsScreen({ navigation }: Props) {
     try {
       const next = theme === 'light' ? 'dark' : 'light';
       const res = await toggleTheme();
-      if (res.ok) {
-        publish({
-          type: 'toast',
-          message: next === 'dark' ? 'Tema escuro ativado' : 'Tema claro ativado',
-        });
-      } else {
-        publish({ type: 'toast', message: res.message });
-      }
+      publish({
+        type: 'toast',
+        message: res.ok
+          ? next === 'dark'
+            ? 'Tema escuro ativado'
+            : 'Tema claro ativado'
+          : res.message,
+      });
     } finally {
       setTogglingTheme(false);
     }
@@ -79,8 +79,14 @@ export default function SettingsScreen({ navigation }: Props) {
       <View style={styles.content}>
         <List.Item
           title="Tema escuro"
-          titleStyle={{ color: colors.onBackground }}
-          left={() => <List.Icon icon="theme-light-dark" color={colors.primary} />}
+          titleStyle={{ color: colors.onSurface }}
+          left={props => (
+            <List.Icon
+              {...props}
+              icon="theme-light-dark"
+              color={colors.onSurfaceVariant ?? props.color}
+            />
+          )}
           right={() => (
             <Switch
               disabled={togglingTheme}
@@ -94,8 +100,14 @@ export default function SettingsScreen({ navigation }: Props) {
         />
         <List.Item
           title="Notificações"
-          titleStyle={{ color: colors.onBackground }}
-          left={() => <List.Icon icon="bell-outline" color={colors.primary} />}
+          titleStyle={{ color: colors.onSurface }}
+          left={props => (
+            <List.Icon
+              {...props}
+              icon="bell-outline"
+              color={colors.onSurfaceVariant ?? props.color}
+            />
+          )}
           right={() => (
             <Switch
               value={notificationsEnabled}
@@ -109,16 +121,40 @@ export default function SettingsScreen({ navigation }: Props) {
         <Divider style={styles.divider} />
         <List.Item
           title="Privacidade"
-          titleStyle={{ color: colors.onBackground }}
-          left={() => <List.Icon icon="shield-lock-outline" color={colors.primary} />}
-          right={() => <List.Icon icon="chevron-right" color={colors.onBackground} />}
+          titleStyle={{ color: colors.onSurface }}
+          left={props => (
+            <List.Icon
+              {...props}
+              icon="shield-lock-outline"
+              color={colors.onSurfaceVariant ?? props.color}
+            />
+          )}
+          right={props => (
+            <List.Icon
+              {...props}
+              icon="chevron-right"
+              color={colors.onSurfaceVariant ?? colors.onSurface}
+            />
+          )}
           onPress={() => navigation.navigate('PrivacyScreen')}
         />
         <List.Item
           title="Sobre o app"
-          titleStyle={{ color: colors.onBackground }}
-          left={() => <List.Icon icon="information-outline" color={colors.primary} />}
-          right={() => <List.Icon icon="chevron-right" color={colors.onBackground} />}
+          titleStyle={{ color: colors.onSurface }}
+          left={props => (
+            <List.Icon
+              {...props}
+              icon="information-outline"
+              color={colors.onSurfaceVariant ?? props.color}
+            />
+          )}
+          right={props => (
+            <List.Icon
+              {...props}
+              icon="chevron-right"
+              color={colors.onSurfaceVariant ?? colors.onSurface}
+            />
+          )}
           onPress={() => navigation.navigate('AboutScreen')}
         />
       </View>
@@ -127,13 +163,7 @@ export default function SettingsScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 24,
-  },
-  divider: {
-    marginVertical: 16,
-  },
+  container: { flex: 1 },
+  content: { padding: 24 },
+  divider: { marginVertical: 16 },
 });

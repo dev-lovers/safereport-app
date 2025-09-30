@@ -53,68 +53,76 @@ export function OccurrenceModal({ occurrence }: { occurrence: Occurrence }) {
   const { colors } = useTheme();
 
   return (
-    <View style={[styles.modalContent, { backgroundColor: colors.background }]}>
+    <View
+      style={[styles.modalContent, { backgroundColor: colors.elevation?.level2 ?? colors.surface }]}
+    >
       <ScrollView contentContainerStyle={{ paddingBottom: 16 }}>
-        <Text variant="titleMedium" style={{ color: colors.onBackground, textAlign: 'center' }}>
+        <Text
+          variant="titleMedium"
+          style={{ color: colors.onSurface, textAlign: 'center', marginBottom: 6 }}
+        >
           {occurrence.contextInfo.mainReason.name}
         </Text>
-        <Text variant="bodyMedium" style={{ color: colors.onBackground, textAlign: 'center' }}>
+        <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}>
           {occurrence.address}
         </Text>
-        <Text variant="bodyMedium" style={{ color: colors.onBackground, textAlign: 'center' }}>
+        <Text
+          variant="bodyMedium"
+          style={{ color: colors.onSurfaceVariant, textAlign: 'center', marginTop: 2 }}
+        >
           Data: {new Date(occurrence.date).toLocaleDateString('pt-BR')}
         </Text>
         {occurrence.victims.length > 0 ? (
           occurrence.victims.map((victim: Victim, index: number) => (
             <View key={victim.id} style={{ marginTop: index > 0 ? 16 : 8 }}>
-              <Text variant="titleSmall" style={{ color: colors.onBackground }}>
+              <Text variant="titleSmall" style={{ color: colors.onSurface }}>
                 🧍 Vítima {index + 1}:
               </Text>
-              <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+              <Text variant="bodyMedium" style={{ color: colors.onSurface }}>
                 • Situação: {translateSituation(victim.situation)}
               </Text>
-              <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+              <Text variant="bodyMedium" style={{ color: colors.onSurface }}>
                 • Idade: {victim.age ?? 'Não informada'} ({translate(victim.ageGroup?.name)})
               </Text>
-              <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+              <Text variant="bodyMedium" style={{ color: colors.onSurface }}>
                 • Gênero: {translate(victim.genre?.name)}
               </Text>
-              <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+              <Text variant="bodyMedium" style={{ color: colors.onSurface }}>
                 • Raça: {translate(victim.race)}
               </Text>
-              <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+              <Text variant="bodyMedium" style={{ color: colors.onSurface }}>
                 • Tipo: {translate(victim.personType)}
               </Text>
-              <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+              <Text variant="bodyMedium" style={{ color: colors.onSurface }}>
                 • Local do ocorrido: {translate(victim.place?.name)}
               </Text>
-              <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+              <Text variant="bodyMedium" style={{ color: colors.onSurface }}>
                 • Status de serviço: {translate(victim.serviceStatus?.name)}
               </Text>
-              <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+              <Text variant="bodyMedium" style={{ color: colors.onSurface }}>
                 • Qualificação: {translate(victim.qualifications[0]?.name)}
               </Text>
-              <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+              <Text variant="bodyMedium" style={{ color: colors.onSurface }}>
                 • Cargo político: {translate(victim.politicalPosition?.name)}
               </Text>
-              <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+              <Text variant="bodyMedium" style={{ color: colors.onSurface }}>
                 • Situação política: {translate(victim.politicalStatus?.name)}
               </Text>
-              <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+              <Text variant="bodyMedium" style={{ color: colors.onSurface }}>
                 • Cargo de agente: {translate(victim.agentPosition?.name)}
               </Text>
-              <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+              <Text variant="bodyMedium" style={{ color: colors.onSurface }}>
                 • Situação do agente: {translate(victim.agentStatus?.name)}
               </Text>
               {victim.deathDate && (
-                <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+                <Text variant="bodyMedium" style={{ color: colors.onSurface }}>
                   • Data da morte: {new Date(victim.deathDate).toLocaleDateString('pt-BR')}
                 </Text>
               )}
             </View>
           ))
         ) : (
-          <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+          <Text variant="bodyMedium" style={{ color: colors.onSurface, marginTop: 8 }}>
             Vítimas: Não
           </Text>
         )}

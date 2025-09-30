@@ -1,19 +1,10 @@
 import { useAuthContext } from '@context';
-import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { CompositeScreenProps } from '@react-navigation/native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ProfileStackParamList, RootStackParamList, RootTabParamList } from '@types';
+import { ProfileStackScreenProps } from '@navigation/tabs/ProfileStack';
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Appbar, Avatar, Button, List, Text, useTheme } from 'react-native-paper';
 
-type Props = CompositeScreenProps<
-  NativeStackScreenProps<ProfileStackParamList, 'ProfileScreen'>,
-  CompositeScreenProps<
-    BottomTabScreenProps<RootTabParamList, 'ProfileStack'>,
-    NativeStackScreenProps<RootStackParamList, 'Root'>
-  >
->;
+type Props = ProfileStackScreenProps<'ProfileScreen'>;
 
 export default function ProfileScreen({ navigation }: Props) {
   const { colors } = useTheme();
@@ -36,31 +27,60 @@ export default function ProfileScreen({ navigation }: Props) {
         {user ? (
           <>
             <View style={styles.avatarContainer}>
-              <Avatar.Icon size={96} icon="account" style={{ backgroundColor: colors.primary }} />
+              <Avatar.Icon
+                size={96}
+                icon="account"
+                style={{ backgroundColor: (colors as any).secondaryContainer ?? colors.primary }}
+                color={(colors as any).onSecondaryContainer ?? colors.onPrimary}
+              />
               <Text
                 variant="titleMedium"
-                style={[styles.name, { textAlign: 'center', color: colors.onBackground }]}
+                style={[styles.name, { textAlign: 'center', color: colors.onSurface }]}
               >
                 {user.name}
               </Text>
               <Text
                 variant="bodySmall"
-                style={[styles.email, { textAlign: 'center', color: colors.outline }]}
+                style={[
+                  styles.email,
+                  {
+                    textAlign: 'center',
+                    color: (colors as any).onSurfaceVariant ?? colors.outline,
+                  },
+                ]}
               >
                 {user.email}
               </Text>
             </View>
             <View style={styles.section}>
-              <List.Subheader style={{ color: colors.primary }}>Minha Conta</List.Subheader>
+              <List.Subheader
+                style={{ color: (colors as any).onSurfaceVariant ?? colors.onSurface }}
+                accessibilityRole="header"
+              >
+                Minha Conta
+              </List.Subheader>
+
               <List.Item
                 title="Nome"
                 description={user.name}
-                left={() => <List.Icon icon="account" />}
+                left={props => (
+                  <List.Icon
+                    {...props}
+                    icon="account"
+                    color={(colors as any).onSurfaceVariant ?? props.color}
+                  />
+                )}
               />
               <List.Item
                 title="E-mail"
                 description={user.email}
-                left={() => <List.Icon icon="email" />}
+                left={props => (
+                  <List.Icon
+                    {...props}
+                    icon="email"
+                    color={(colors as any).onSurfaceVariant ?? props.color}
+                  />
+                )}
               />
             </View>
           </>
@@ -69,17 +89,25 @@ export default function ProfileScreen({ navigation }: Props) {
             <Avatar.Icon
               size={72}
               icon="account-circle-outline"
-              style={{ backgroundColor: colors.surfaceVariant, marginBottom: 16 }}
+              style={{
+                backgroundColor: (colors as any).surfaceVariant ?? colors.surface,
+                marginBottom: 16,
+              }}
+              color={(colors as any).onSurfaceVariant ?? colors.onSurface}
             />
             <Text
               variant="titleMedium"
-              style={{ textAlign: 'center', color: colors.onBackground, marginBottom: 8 }}
+              style={{ textAlign: 'center', color: colors.onSurface, marginBottom: 8 }}
             >
               Você ainda não está logado
             </Text>
             <Text
               variant="bodyMedium"
-              style={{ textAlign: 'center', color: colors.outline, marginBottom: 24 }}
+              style={{
+                textAlign: 'center',
+                color: (colors as any).onSurfaceVariant ?? colors.outline,
+                marginBottom: 24,
+              }}
             >
               Crie uma conta gratuita ou entre com uma conta existente para aproveitar todos os
               recursos.
@@ -100,28 +128,11 @@ export default function ProfileScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scroll: {
-    padding: 24,
-  },
-  avatarContainer: {
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  name: {
-    marginTop: 8,
-  },
-  email: {
-    marginTop: 2,
-  },
-  section: {
-    marginBottom: 32,
-  },
-  guestContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 32,
-  },
+  container: { flex: 1 },
+  scroll: { padding: 24 },
+  avatarContainer: { alignItems: 'center', marginBottom: 24 },
+  name: { marginTop: 8 },
+  email: { marginTop: 2 },
+  section: { marginBottom: 32 },
+  guestContainer: { alignItems: 'center', justifyContent: 'center', marginTop: 32 },
 });

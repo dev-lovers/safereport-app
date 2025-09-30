@@ -45,6 +45,7 @@ export default function AuthScreen({ navigation }: Props) {
       setSubmitting(false);
     }
   };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Appbar.Header mode="center-aligned" style={{ backgroundColor: colors.primary }}>
@@ -60,10 +61,13 @@ export default function AuthScreen({ navigation }: Props) {
           style={styles.image}
           resizeMode="contain"
         />
-        <Text variant="titleMedium" style={styles.title}>
+        <Text variant="titleMedium" style={[styles.title, { color: colors.onSurface }]}>
           {isLogin ? 'Acesse sua conta' : 'Cadastre-se para começar'}
         </Text>
-        <Text variant="bodyMedium" style={styles.subtitle}>
+        <Text
+          variant="bodyMedium"
+          style={[styles.subtitle, { color: colors.onSurfaceVariant ?? colors.onSurface }]}
+        >
           {isLogin
             ? 'Faça login para registrar e acompanhar suas denúncias.'
             : 'Preencha os campos abaixo para criar sua conta.'}
@@ -85,14 +89,19 @@ export default function AuthScreen({ navigation }: Props) {
           secureTextEntry
           style={styles.input}
         />
-        <Button mode="contained" onPress={handleAuth} style={styles.button}>
-          {isLogin ? 'Entrar' : 'Cadastrar'}
-        </Button>
         <Button
           mode="contained"
           onPress={handleAuth}
           style={styles.button}
           loading={submitting}
+          disabled={submitting}
+        >
+          {isLogin ? 'Entrar' : 'Cadastrar'}
+        </Button>
+        <Button
+          mode="text"
+          onPress={() => setIsLogin(v => !v)}
+          style={styles.toggleButton}
           disabled={submitting}
         >
           {isLogin ? 'Criar uma conta' : 'Já tenho uma conta'}
@@ -104,32 +113,11 @@ export default function AuthScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: {
-    flex: 1,
-    padding: 24,
-    justifyContent: 'center',
-  },
-  image: {
-    height: 160,
-    alignSelf: 'center',
-    marginBottom: 24,
-  },
-  title: {
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  subtitle: {
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  input: {
-    marginBottom: 16,
-  },
-  button: {
-    marginTop: 8,
-  },
-  toggleButton: {
-    marginTop: 8,
-    alignSelf: 'center',
-  },
+  content: { flex: 1, padding: 24, justifyContent: 'center' },
+  image: { height: 160, alignSelf: 'center', marginBottom: 24 },
+  title: { textAlign: 'center', marginBottom: 8 },
+  subtitle: { textAlign: 'center', marginBottom: 24 },
+  input: { marginBottom: 16 },
+  button: { marginTop: 8 },
+  toggleButton: { marginTop: 8, alignSelf: 'center' },
 });

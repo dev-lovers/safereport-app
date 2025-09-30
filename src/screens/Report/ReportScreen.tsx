@@ -1,7 +1,7 @@
-import { ReportStackScreenProps } from '@navigation/stacks/ReportStack';
+import { ReportStackScreenProps } from '@navigation/tabs/ReportStack';
 import React, { useEffect, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
-import { Appbar, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Appbar, useTheme } from 'react-native-paper';
 import { WebView } from 'react-native-webview';
 
 type Props = ReportStackScreenProps<'ReportScreen'>;
@@ -42,6 +42,11 @@ export default function ReportScreen({ navigation }: Props) {
           source={{ uri: reportUrl }}
           onNavigationStateChange={navState => setCanGoBack(navState.canGoBack)}
           startInLoadingState
+          renderLoading={() => (
+            <View style={[styles.loader, { backgroundColor: colors.background }]}>
+              <ActivityIndicator animating color={colors.primary} size="large" />
+            </View>
+          )}
           style={{ backgroundColor: colors.background }}
         />
       </View>
@@ -52,4 +57,9 @@ export default function ReportScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { flex: 1 },
+  loader: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

@@ -1,5 +1,5 @@
 import { useAppContext, useDirectionsContext, usePlacesContext } from '@context';
-import { MapStackScreenProps } from '@navigation/stacks/MapStack';
+import { MapStackScreenProps } from '@navigation/tabs/MapStack';
 import { geocodeAddress, getPlaceSuggestions, reverseGeocodeCoordinates } from '@services';
 import { Place, TravelMode } from '@types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -44,7 +44,6 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
 
   const userLocPlace = useMemo<Place | undefined>(() => {
     if (!userLocation) return undefined;
-
     return {
       id: 'user-location',
       address: '',
@@ -61,37 +60,26 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
 
   const sections = useMemo<Section[]>(() => {
     const s: Section[] = [];
-
     if (showResults) s.push({ title: 'Resultados', kind: 'results', data: results });
     else if (showSuggestions)
       s.push({ title: 'Sugestões', kind: 'suggestions', data: suggestions });
-
     if (recentPlaces.length > 0) s.push({ title: 'Recentes', kind: 'recents', data: recentPlaces });
-
     return s;
   }, [showResults, showSuggestions, results, suggestions, recentPlaces]);
 
   const onSearch = useCallback(async () => {
     const q = trimmed;
-
     if (!q) {
       setResults([]);
       return;
     }
-
     try {
       setLoading(true);
-
       lastSearchQ.current = q;
-
       const place = await geocodeAddress(q);
-
       if (lastSearchQ.current !== q) return;
-
       setResults(place ? [place] : []);
-    } catch (err) {
-      if (__DEV__) console.error('Erro ao buscar endereços:', err);
-
+    } catch {
       setResults([]);
     } finally {
       setLoading(false);
@@ -100,27 +88,18 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     const q = trimmed;
-
     if (q.length < 2) {
       setSuggestions([]);
       return;
     }
-
     let cancelled = false;
-
     const t = setTimeout(async () => {
       try {
         setLoadingSuggest(true);
         lastSuggestQ.current = q;
-
         const s = await getPlaceSuggestions(q);
-
-        if (!cancelled && lastSuggestQ.current === q) {
-          setSuggestions(s ?? []);
-        }
-      } catch (err) {
-        if (__DEV__) console.error('Erro ao obter sugestões:', err);
-
+        if (!cancelled && lastSuggestQ.current === q) setSuggestions(s ?? []);
+      } catch {
         if (!cancelled) setSuggestions([]);
       } finally {
         if (!cancelled) setLoadingSuggest(false);
@@ -128,7 +107,6 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     }, 250);
     return () => {
       cancelled = true;
-
       clearTimeout(t);
     };
   }, [trimmed]);
@@ -141,31 +119,24 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
       if (place.id !== 'user-location') await addRecent({ ...place, timestamp: Date.now() });
 
       const patch: Partial<{ origin: Place; destination: Place; travelMode: TravelMode }> = {};
-
       const mode = carry?.travelMode as TravelMode | undefined;
 
       if (target === 'origin') {
         patch.origin = place;
-
         if (carry?.otherPlace) patch.destination = carry.otherPlace;
       } else {
         patch.destination = place;
-
         const originWhenUserLoc = carry?.useUserLocationAsOrigin
           ? carry?.otherPlace ?? userLocPlace
           : carry?.otherPlace;
-
         if (originWhenUserLoc) patch.origin = originWhenUserLoc;
       }
-
       if (mode) patch.travelMode = mode;
 
       setDraft(patch);
 
       const finalOrigin = patch.origin ?? draft.origin;
-
       const finalDestination = patch.destination ?? draft.destination;
-
       const hasBoth = Boolean(finalOrigin && finalDestination);
 
       if (hasBoth) {
@@ -194,10 +165,8 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     if (!userLocation) return;
 
     let enriched: Partial<Place> = {};
-
     try {
       const rg = await reverseGeocodeCoordinates(userLocation.latitude, userLocation.longitude);
-
       enriched = { address: rg?.address ?? '', description: rg?.description ?? 'Seu Local' };
     } catch {}
 
@@ -214,15 +183,12 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     const patch: Partial<{ origin: Place; destination: Place; travelMode: TravelMode }> = {
       origin: p,
     };
-
     if (carry?.otherPlace) patch.destination = carry.otherPlace;
-
     if (carry?.travelMode) patch.travelMode = carry.travelMode as TravelMode;
 
     setDraft(patch);
 
     const finalDestination = patch.destination ?? draft.destination;
-
     const hasBoth = Boolean(patch.origin && finalDestination);
 
     if (hasBoth) {
@@ -241,17 +207,14 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
   ]);
 
   const placeholder = target === 'origin' ? 'Informe o ponto de partida' : 'Informe o destino';
-
   const emptyTitle = searching
     ? trimmed
       ? `Sem resultados para "${trimmed}"`
       : 'Nenhum resultado'
     : 'Nenhum recente';
-
   const emptyDescription = searching
     ? 'Tente outro termo ou verifique a ortografia.'
     : 'Endereços selecionados aparecerão aqui.';
-
   const iconForSection = (kind: SectionKind) =>
     kind === 'results' ? 'map-marker' : kind === 'suggestions' ? 'magnify' : 'history';
 
@@ -282,10 +245,16 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
               onSubmitEditing={onSearch}
               right={
                 loading ? (
-                  <TextInput.Icon icon={() => <ActivityIndicator animating />} />
+                  <TextInput.Icon
+                    icon={() => <ActivityIndicator animating color={colors.primary} />}
+                  />
                 ) : (
                   <TextInput.Icon
-                    icon={loadingSuggest ? () => <ActivityIndicator animating /> : 'magnify'}
+                    icon={
+                      loadingSuggest
+                        ? () => <ActivityIndicator animating color={colors.primary} />
+                        : 'magnify'
+                    }
                     onPress={onSearch}
                     forceTextInputFocus={false}
                   />
@@ -302,7 +271,7 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
         <List.Item
           title="Usar minha localização atual"
           description="Definir 'Seu Local' como origem"
-          left={props => <List.Icon {...props} icon="crosshairs-gps" />}
+          left={props => <List.Icon {...props} icon="crosshairs-gps" color={colors.primary} />}
           onPress={onUseMyLocation}
         />
       ) : null}
@@ -316,7 +285,13 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
           <List.Item
             title={item.description}
             description={item.address}
-            left={props => <List.Icon {...props} icon={iconForSection(section.kind)} />}
+            left={props => (
+              <List.Icon
+                {...props}
+                icon={iconForSection(section.kind)}
+                color={colors.onSurfaceVariant ?? props.color}
+              />
+            )}
             onPress={() => onSelect(item)}
           />
         )}

@@ -1,16 +1,10 @@
 import { useAuthContext, useNotificationsContext } from '@context';
-import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { CompositeScreenProps } from '@react-navigation/native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { HomeStackParamList, RootTabParamList } from '@types';
+import { HomeStackScreenProps } from '@navigation/tabs/HomeStack';
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Appbar, Avatar, Button, Card, Text, useTheme } from 'react-native-paper';
 
-type Props = CompositeScreenProps<
-  NativeStackScreenProps<HomeStackParamList, 'HomeScreen'>,
-  BottomTabScreenProps<RootTabParamList>
->;
+type Props = HomeStackScreenProps<'HomeScreen'>;
 
 export default function HomeScreen({ navigation }: Props) {
   const { colors } = useTheme();
@@ -42,10 +36,17 @@ export default function HomeScreen({ navigation }: Props) {
           <Card.Title
             title={`Olá, ${user?.name || 'visitante'} 👋`}
             subtitle="Bem-vindo ao SafeReport"
-            left={() => <Avatar.Icon icon="shield-check" size={40} />}
+            left={() => (
+              <Avatar.Icon
+                icon="shield-check"
+                size={40}
+                style={{ backgroundColor: colors.secondaryContainer ?? colors.primary }}
+                color={colors.onSecondaryContainer ?? colors.onPrimary}
+              />
+            )}
           />
           <Card.Content>
-            <Text variant="bodyMedium" style={{ marginBottom: 8 }}>
+            <Text variant="bodyMedium" style={{ marginBottom: 8, color: colors.onSurface }}>
               Aplicativo desenvolvido para exibir ocorrências criminais em mapa conforme sua
               localização, indicar rotas seguras até o destino e permitir o envio de denúncias. Sua
               participação ajuda a tornar a cidade mais segura.
@@ -84,13 +85,7 @@ export default function HomeScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 24,
-  },
-  card: {
-    padding: 16,
-  },
+  container: { flex: 1 },
+  content: { padding: 24 },
+  card: { padding: 16 },
 });

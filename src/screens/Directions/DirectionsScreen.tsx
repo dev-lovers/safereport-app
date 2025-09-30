@@ -1,5 +1,5 @@
 import { useAppContext, useDirectionsContext, usePlacesContext } from '@context';
-import { MapStackScreenProps } from '@navigation/stacks/MapStack';
+import { MapStackScreenProps } from '@navigation/tabs/MapStack';
 import { useFocusEffect } from '@react-navigation/native';
 import { Place, TravelMode } from '@types';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -100,6 +100,27 @@ export default function DirectionsScreen({ navigation }: Props) {
     [navigation, selectedOrigin, selectedDestination, travelMode],
   );
 
+  const railColor =
+    (colors as any).outlineVariant ??
+    colors.onSurfaceVariant ??
+    (colors as any).outline ??
+    colors.backdrop;
+
+  const topIcon = { icon: 'record-circle', color: colors.primary, size: 16 };
+  const bottomIcon = { icon: 'map-marker', color: colors.tertiary ?? colors.secondary, size: 18 };
+
+  const renderRecent = ({ item }: { item: Place }) => (
+    <List.Item
+      title={item.description}
+      description={item.address || (item.id === 'user-location' ? 'Seu Local' : undefined)}
+      left={props => (
+        <List.Icon {...props} icon="map-marker" color={colors.onSurfaceVariant ?? props.color} />
+      )}
+      onPress={() => onPressRecent(item)}
+      accessibilityLabel={`Usar ${item.description}`}
+    />
+  );
+
   const onPressRecent = useCallback(
     (place: Place) => {
       const chooseTarget: 'origin' | 'destination' = !selectedDestination
@@ -109,11 +130,9 @@ export default function DirectionsScreen({ navigation }: Props) {
         : 'destination';
 
       const nextOrigin = chooseTarget === 'origin' ? place : selectedOrigin ?? null;
-
       const nextDestination = chooseTarget === 'destination' ? place : selectedDestination ?? null;
 
       setOrigin(nextOrigin);
-
       setDestination(nextDestination);
 
       if (place.id !== 'user-location') addRecent({ ...place, timestamp: Date.now() });
@@ -138,19 +157,6 @@ export default function DirectionsScreen({ navigation }: Props) {
     ],
   );
 
-  const topIcon = { icon: 'record-circle', color: colors.primary, size: 16 };
-  const bottomIcon = { icon: 'map-marker', color: colors.tertiary, size: 18 };
-
-  const renderRecent = ({ item }: { item: Place }) => (
-    <List.Item
-      title={item.description}
-      description={item.address || (item.id === 'user-location' ? 'Seu Local' : undefined)}
-      left={props => <List.Icon {...props} icon="map-marker" />}
-      onPress={() => onPressRecent(item)}
-      accessibilityLabel={`Usar ${item.description}`}
-    />
-  );
-
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
       <View style={styles.topBar}>
@@ -165,7 +171,7 @@ export default function DirectionsScreen({ navigation }: Props) {
           accessibilityLabel="Voltar"
         />
         <View style={styles.inputsBox}>
-          <View pointerEvents="none" style={[styles.railLine, { borderColor: colors.primary }]} />
+          <View style={[styles.railLine, { borderColor: railColor }]} />
           <Pressable
             style={styles.inputRow}
             onPress={() => goToPlaceSearch('origin')}
