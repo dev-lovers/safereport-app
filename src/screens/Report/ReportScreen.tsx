@@ -1,65 +1,155 @@
+import { usePublishEvent } from '@context';
 import { ReportStackScreenProps } from '@navigation/tabs/ReportStack';
-import React, { useEffect, useRef, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Appbar, useTheme } from 'react-native-paper';
-import { WebView } from 'react-native-webview';
+import * as Clipboard from 'expo-clipboard';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+import React, { useCallback, useState } from 'react';
+import { ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Appbar, Banner, Button, Card, IconButton, List, Text, useTheme } from 'react-native-paper';
 
 type Props = ReportStackScreenProps<'ReportScreen'>;
 
 export default function ReportScreen({ navigation }: Props) {
   const { colors } = useTheme();
 
-  const webRef = useRef<WebView>(null);
-  const [canGoBack, setCanGoBack] = useState(false);
+  const publish = usePublishEvent();
 
   const reportUrl = 'https://delegaciavirtual.sinesp.gov.br/portal/home';
 
-  const handleBack = () => {
-    if (canGoBack) {
-      webRef.current?.goBack();
-      return true;
-    }
-    return false;
-  };
+  const [showBanner, setShowBanner] = useState(true);
 
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', handleBack);
-    return () => sub.remove();
-  }, [canGoBack]);
+  const openPortal = useCallback(async () => {
+    try {
+      const result = await WebBrowser.openBrowserAsync(reportUrl, {
+        enableBarCollapsing: true,
+        showTitle: true,
+        toolbarColor: colors.primary,
+        secondaryToolbarColor: colors.primaryContainer,
+      });
+
+      if (result.type === 'cancel' || result.type === 'dismiss') {
+        await Linking.openURL(reportUrl);
+      }
+    } catch {
+      await Linking.openURL(reportUrl);
+    }
+  }, [reportUrl, colors.primary]);
+
+  const shareLink = useCallback(async () => {
+    await Share.share({ message: reportUrl });
+  }, [reportUrl]);
+
+  const copyLink = useCallback(async () => {
+    await Clipboard.setStringAsync(reportUrl);
+    publish({ type: 'toast', message: 'Link copiado para a área de transferência' });
+  }, [reportUrl, publish]);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Appbar.Header mode="center-aligned" style={{ backgroundColor: colors.primary }}>
-        {canGoBack && <Appbar.BackAction onPress={handleBack} color={colors.onPrimary} />}
         <Appbar.Content
           title="Denúncia"
           titleStyle={{ textAlign: 'center', color: colors.onPrimary }}
         />
       </Appbar.Header>
-      <View style={styles.content}>
-        <WebView
-          ref={webRef}
-          source={{ uri: reportUrl }}
-          onNavigationStateChange={navState => setCanGoBack(navState.canGoBack)}
-          startInLoadingState
-          renderLoading={() => (
-            <View style={[styles.loader, { backgroundColor: colors.background }]}>
-              <ActivityIndicator animating color={colors.primary} size="large" />
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        {showBanner && (
+          <Banner
+            visible
+            icon={() => (
+              <IconButton
+                mode="contained"
+                size={20}
+                icon="information"
+                iconColor={colors.onPrimary}
+                containerColor={colors.primary}
+              />
+            )}
+            actions={[{ label: 'Entendi', onPress: () => setShowBanner(false) }]}
+            style={styles.banner}
+          >
+            <Text variant="bodyMedium" style={{ color: colors.onBackground }}>
+              O SafeReport{' '}
+              <Text style={{ fontWeight: 'bold' }}>não possui afiliação com o SINESP</Text>. Você
+              será direcionado ao site oficial para registrar a denúncia.
+            </Text>
+          </Banner>
+        )}
+        <Card mode="elevated" style={styles.card}>
+          <Card.Title
+            title="Denúncia no SINESP"
+            subtitle="Envio realizado no portal oficial"
+            left={props => <List.Icon {...props} icon="shield-alert" color={colors.primary} />}
+          />
+          <Card.Content>
+            <Text variant="bodyMedium" style={{ marginBottom: 12, color: colors.onBackground }}>
+              Por segurança e compatibilidade, a denúncia é feita diretamente no portal do SINESP. O
+              navegador do seu dispositivo valida o certificado HTTPS e lida com logins e eventuais
+              CAPTCHAs.
+            </Text>
+            <List.Item
+              title="Conexão segura"
+              description="Validação de certificado HTTPS pelo navegador"
+              left={props => <List.Icon {...props} icon="lock-check" color={colors.primary} />}
+            />
+            <List.Item
+              title="Compatibilidade total"
+              description="Fluxos, autenticação e atualizações do próprio portal"
+              left={props => <List.Icon {...props} icon="web" color={colors.primary} />}
+            />
+          </Card.Content>
+          <Card.Actions style={styles.actions}>
+            <View style={styles.actionsCol}>
+              <Button
+                mode="outlined"
+                onPress={shareLink}
+                icon="share-variant"
+                accessibilityLabel="Compartilhar link do portal do SINESP"
+                style={styles.actionBtnFull}
+                contentStyle={styles.actionContent}
+                textColor={colors.primary}
+              >
+                Compartilhar
+              </Button>
+              <Button
+                mode="outlined"
+                onPress={copyLink}
+                icon="content-copy"
+                accessibilityLabel="Copiar link do portal do SINESP"
+                style={styles.actionBtnFull}
+                contentStyle={styles.actionContent}
+                textColor={colors.primary}
+              >
+                Copiar link
+              </Button>
+              <Button
+                mode="contained"
+                onPress={openPortal}
+                icon="open-in-new"
+                style={styles.actionBtnFull}
+                contentStyle={styles.actionContent}
+                accessibilityLabel="Abrir o portal do SINESP em uma aba segura"
+                buttonColor={colors.primary}
+                textColor={colors.onPrimary}
+              >
+                Abrir portal
+              </Button>
             </View>
-          )}
-          style={{ backgroundColor: colors.background }}
-        />
-      </View>
+          </Card.Actions>
+        </Card>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { flex: 1 },
-  loader: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  scroll: { flex: 1 },
+  content: { padding: 16 },
+  banner: { marginBottom: 8 },
+  card: { borderRadius: 16, overflow: 'hidden' },
+  actions: { paddingHorizontal: 16, paddingBottom: 16 },
+  actionsCol: { flexDirection: 'column', width: '100%', alignItems: 'stretch' },
+  actionBtnFull: { marginTop: 8, borderRadius: 12, alignSelf: 'stretch' },
+  actionContent: { paddingVertical: 8 },
 });
