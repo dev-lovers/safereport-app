@@ -13,7 +13,6 @@ import {
   Appbar,
   Button,
   Card,
-  FAB,
   IconButton,
   Modal,
   Portal,
@@ -34,15 +33,14 @@ export default function MapScreen({ navigation, route }: Props) {
   const mapRef = useRef<MapView>(null);
   const didCenterOnce = useRef(false);
   const suppressDirty = useRef(false);
-  const lastFetchedRegionRef = useRef<Region | null>(null);
   const seqRef = useRef(0);
   const lastQuery = useRef<{ lat: number; lng: number } | null>(null);
+  const didFetchOnMount = useRef(false);
 
   const [occurrences, setOccurrences] = useState<Occurrence[]>([]);
   const [markersLoading, setMarkersLoading] = useState(true);
   const [mapReady, setMapReady] = useState(false);
   const [selectedOccurrence, setSelectedOccurrence] = useState<Occurrence | null>(null);
-  const [isDirty, setIsDirty] = useState(false);
   const [currentRegion, setCurrentRegion] = useState<Region>({
     latitude: -14.235004,
     longitude: -51.92528,
@@ -80,16 +78,61 @@ export default function MapScreen({ navigation, route }: Props) {
 
   const initialRegion: Region = userLocation ? region : fallbackRegion;
 
-  const nearlyEqual = (a: number, b: number, eps = 1e-5) => Math.abs(a - b) < eps;
+  const nearlyEqual = useCallback((a: number, b: number, eps = 1e-5) => Math.abs(a - b) < eps, []);
   const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
-  const movedEnough = useCallback((a: Region, b: Region) => {
-    const dLat = Math.abs(a.latitude - b.latitude);
-    const dLng = Math.abs(a.longitude - b.longitude);
-    const dZoom =
-      Math.abs(a.latitudeDelta - b.latitudeDelta) + Math.abs(a.longitudeDelta - b.longitudeDelta);
-    return dLat > 0.002 || dLng > 0.002 || dZoom > 0.004;
-  }, []);
+  const fetchOccurrences = useCallback(
+    async (lat?: number, lng?: number, regionSnapshot?: Region) => {
+      const hasCenter = lat != null && lng != null;
+      if (!hasCenter && !userLocation) return;
+
+      const latitude = hasCenter ? (lat as number) : (userLocation!.latitude as number);
+      const longitude = hasCenter ? (lng as number) : (userLocation!.longitude as number);
+
+      if (
+        lastQuery.current &&
+        nearlyEqual(lastQuery.current.lat, latitude) &&
+        nearlyEqual(lastQuery.current.lng, longitude)
+      ) {
+        publish({ type: 'toast', message: 'Últimas ocorrências já carregadas.' });
+        return;
+      }
+
+      const mySeq = ++seqRef.current;
+      setMarkersLoading(true);
+
+      try {
+        const results = await getOccurrencesByCoordinates(latitude, longitude);
+        if (mySeq !== seqRef.current) return;
+
+        setOccurrences(results);
+
+        lastQuery.current = { lat: latitude, lng: longitude };
+
+        if (results.length === 0) {
+          publish({ type: 'toast', message: 'Nenhuma ocorrência recente no momento.' });
+        } else {
+          publish({ type: 'toast', message: 'Ocorrências atualizadas com sucesso.' });
+        }
+      } catch (error) {
+        if (mySeq !== seqRef.current) return;
+        publish({
+          type: 'dialog',
+          title: 'Não foi possível carregar as ocorrências',
+          message: 'Verifique sua conexão e tente novamente.',
+          actions: [
+            {
+              label: 'Tentar novamente',
+              onPress: () => fetchOccurrences(latitude, longitude, regionSnapshot ?? currentRegion),
+            },
+          ],
+        });
+      } finally {
+        if (mySeq === seqRef.current) setMarkersLoading(false);
+      }
+    },
+    [currentRegion, publish, userLocation, nearlyEqual],
+  );
 
   const coordsOf = useCallback(
     (p: Place): LatLng => ({ latitude: p.latitude, longitude: p.longitude }),
@@ -111,63 +154,19 @@ export default function MapScreen({ navigation, route }: Props) {
     return `${h} h ${rm} min`;
   };
 
-  const fetchOccurrences = useCallback(
-    async (lat?: number, lng?: number, regionSnapshot?: Region) => {
-      const hasCenter = lat != null && lng != null;
-      if (!hasCenter && !userLocation) return;
-
-      const latitude = hasCenter ? (lat as number) : (userLocation!.latitude as number);
-      const longitude = hasCenter ? (lng as number) : (userLocation!.longitude as number);
-
-      if (
-        lastQuery.current &&
-        nearlyEqual(lastQuery.current.lat, latitude) &&
-        nearlyEqual(lastQuery.current.lng, longitude)
-      ) {
-        return;
-      }
-
-      lastQuery.current = { lat: latitude, lng: longitude };
-
-      const mySeq = ++seqRef.current;
-      setMarkersLoading(true);
-      try {
-        const results = await getOccurrencesByCoordinates(latitude, longitude);
-        if (mySeq !== seqRef.current) return;
-
-        setOccurrences(results);
-        lastFetchedRegionRef.current = regionSnapshot ?? currentRegion;
-        setIsDirty(false);
-
-        if (results.length === 0) {
-          publish({ type: 'toast', message: 'Nenhuma ocorrência recente nesta área.' });
-        }
-      } catch (error) {
-        if (mySeq !== seqRef.current) return;
-        publish({
-          type: 'dialog',
-          title: 'Falha ao carregar ocorrências',
-          message: 'Verifique sua conexão e tente novamente.',
-          actions: [
-            { label: 'OK' },
-            { label: 'Tentar novamente', onPress: () => fetchOccurrences(latitude, longitude) },
-          ],
-        });
-      } finally {
-        if (mySeq === seqRef.current) setMarkersLoading(false);
-      }
-    },
-    [publish, userLocation, currentRegion],
-  );
-
   const fitToRoute = useCallback((coords: LatLng[]) => {
-    if (!mapRef.current || coords.length === 0) return;
+    if (!mapRef.current || !coords?.length) return;
     suppressDirty.current = true;
     mapRef.current.fitToCoordinates(coords, {
       edgePadding: { top: 100, right: 60, bottom: 220, left: 60 },
       animated: true,
     });
   }, []);
+
+  const handleFetchOccurrences = useCallback(() => {
+    const center = currentCam ?? currentRegion;
+    fetchOccurrences(center.latitude, center.longitude, center);
+  }, [currentCam, currentRegion, fetchOccurrences]);
 
   const handleZoom = useCallback(
     (step: 1 | -1) => {
@@ -205,9 +204,9 @@ export default function MapScreen({ navigation, route }: Props) {
   }, [recalculate]);
 
   const handleEndRoute = useCallback(() => {
+    publish({ type: 'toast', message: 'Navegação encerrada.' });
     endFlow('preserve-user');
-    navigation.setParams({ confirmStart: undefined });
-  }, [endFlow, navigation]);
+  }, [endFlow, publish]);
 
   useEffect(() => {
     const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
@@ -228,10 +227,10 @@ export default function MapScreen({ navigation, route }: Props) {
   }, [mapReady, region, userLocation]);
 
   useEffect(() => {
-    if (mapReady && userLocation) {
-      fetchOccurrences(userLocation.latitude, userLocation.longitude, currentRegion);
-    }
-  }, [mapReady, userLocation?.latitude, userLocation?.longitude, currentRegion, fetchOccurrences]);
+    if (!mapReady || !userLocation || didFetchOnMount.current) return;
+    fetchOccurrences(userLocation.latitude, userLocation.longitude, currentRegion);
+    didFetchOnMount.current = true;
+  }, [mapReady, userLocation, currentRegion, fetchOccurrences]);
 
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;
@@ -282,27 +281,27 @@ export default function MapScreen({ navigation, route }: Props) {
       <>
         {origin && (
           <Marker
-            identifier="route-origin"
-            coordinate={coordsOf(origin)}
+            identifier="origin"
+            coordinate={{ latitude: origin.latitude, longitude: origin.longitude }}
             title={origin.description || 'Origem'}
             description={origin.address}
           />
         )}
         {destination && (
           <Marker
-            identifier="route-destination"
-            coordinate={coordsOf(destination)}
+            identifier="destination"
+            coordinate={{ latitude: destination.latitude, longitude: destination.longitude }}
             title={destination.description || 'Destino'}
             description={destination.address}
           />
         )}
       </>
     );
-  }, [origin, destination, coordsOf]);
+  }, [origin, destination]);
 
   const routePolyline = useMemo(() => {
-    if (!active?.coords?.length) return null;
-    return <Polyline coordinates={active.coords} strokeWidth={5} strokeColor={colors.primary} />;
+    if (!active || !active.coords?.length) return null;
+    return <Polyline coordinates={active.coords} strokeWidth={4} strokeColor={colors.primary} />;
   }, [active, colors.primary]);
 
   return (
@@ -329,10 +328,7 @@ export default function MapScreen({ navigation, route }: Props) {
             setCurrentCam(r);
             if (suppressDirty.current) {
               suppressDirty.current = false;
-              return;
             }
-            const last = lastFetchedRegionRef.current ?? r;
-            setIsDirty(movedEnough(r, last));
           }}
           style={styles.map}
         >
@@ -365,25 +361,6 @@ export default function MapScreen({ navigation, route }: Props) {
           )}
           {routePolyline}
         </MapView>
-        <View pointerEvents="box-none" style={styles.fabContainer}>
-          <FAB
-            disabled={markersLoading || !isDirty}
-            mode="flat"
-            icon="map-search"
-            label={
-              markersLoading
-                ? 'Buscando…'
-                : isDirty
-                ? 'Buscar nesta área'
-                : 'Ocorrências atualizadas'
-            }
-            color={colors.primary}
-            style={{ backgroundColor: colors.elevation?.level2 ?? colors.surface }}
-            onPress={() =>
-              fetchOccurrences(currentRegion.latitude, currentRegion.longitude, currentRegion)
-            }
-          />
-        </View>
         <View pointerEvents="box-none" style={styles.zoomRailWrapper}>
           <Card
             style={[
@@ -418,6 +395,15 @@ export default function MapScreen({ navigation, route }: Props) {
                 onPress={() => navigation.navigate('DirectionsScreen')}
                 accessibilityLabel="Abrir rotas"
               />
+              <IconButton
+                mode="contained"
+                icon="map-search"
+                iconColor={colors.onPrimary}
+                containerColor={colors.primary}
+                disabled={markersLoading}
+                onPress={handleFetchOccurrences}
+                accessibilityLabel="Atualizar ocorrências"
+              />
               {shouldShowZoomControls && (
                 <>
                   <IconButton
@@ -443,14 +429,19 @@ export default function MapScreen({ navigation, route }: Props) {
             </Card.Content>
           </Card>
         </View>
-        {active?.coords && (
-          <Card
-            style={[
-              styles.navPanel,
-              { backgroundColor: colors.elevation?.level2 ?? colors.surface },
-            ]}
-            elevation={2}
-          >
+      </View>
+      <Portal>
+        <Modal
+          visible={!!selectedOccurrence}
+          onDismiss={() => setSelectedOccurrence(null)}
+          contentContainerStyle={styles.modal}
+        >
+          {selectedOccurrence && <OccurrenceModal occurrence={selectedOccurrence} />}
+        </Modal>
+      </Portal>
+      {!!active && (
+        <View pointerEvents="box-none" style={styles.navPanel}>
+          <Card style={{ backgroundColor: colors.elevation?.level2 ?? colors.surface }}>
             <Card.Content>
               <Text variant="titleMedium" style={{ marginBottom: 4, color: colors.onSurface }}>
                 Navegação
@@ -462,23 +453,18 @@ export default function MapScreen({ navigation, route }: Props) {
                 <Button onPress={handleRecalculate} disabled={status === 'calculating'}>
                   {status === 'calculating' ? 'Recalculando…' : 'Recalcular'}
                 </Button>
-                <Button mode="contained" onPress={handleEndRoute}>
+                <Button
+                  mode="contained"
+                  onPress={handleEndRoute}
+                  disabled={status === 'calculating'}
+                >
                   Encerrar
                 </Button>
               </View>
             </Card.Content>
           </Card>
-        )}
-      </View>
-      <Portal>
-        <Modal
-          visible={!!selectedOccurrence}
-          onDismiss={() => setSelectedOccurrence(null)}
-          contentContainerStyle={styles.modal}
-        >
-          {selectedOccurrence && <OccurrenceModal occurrence={selectedOccurrence} />}
-        </Modal>
-      </Portal>
+        </View>
+      )}
       <Portal>
         <Modal
           visible={showConfirm}
@@ -496,18 +482,14 @@ export default function MapScreen({ navigation, route }: Props) {
           </Text>
           <Text
             variant="titleSmall"
-            style={{ color: colors.onSurface, textAlign: 'center', marginBottom: 16 }}
+            style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}
           >
-            {origin?.description ?? 'Origem'} ➜ {destination?.description ?? 'Destino'}
+            Você tem origem e destino definidos. Deseja iniciar a navegação?
           </Text>
-          <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, justifyContent: 'flex-end' }}>
             <Button onPress={handleCancelStart}>Cancelar</Button>
-            <Button
-              mode="contained"
-              onPress={handleConfirmStart}
-              disabled={status === 'calculating'}
-            >
-              {status === 'calculating' ? 'Iniciando…' : 'Iniciar'}
+            <Button mode="contained" onPress={handleConfirmStart}>
+              Iniciar
             </Button>
           </View>
         </Modal>
@@ -520,12 +502,6 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   mapContainer: { flex: 1, position: 'relative' },
   map: { flex: 1 },
-  fabContainer: {
-    position: 'absolute',
-    top: 88,
-    alignSelf: 'center',
-    zIndex: 2,
-  },
   zoomRailWrapper: {
     position: 'absolute',
     right: 12,
@@ -534,15 +510,13 @@ const styles = StyleSheet.create({
   },
   zoomRail: {
     borderRadius: 12,
-    paddingVertical: 4,
-    paddingHorizontal: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 0,
+    overflow: 'hidden',
+    width: 50,
   },
   modal: {
-    backgroundColor: 'transparent',
-    padding: 20,
+    marginHorizontal: 20,
+    borderRadius: 12,
+    padding: 8,
     justifyContent: 'center',
     alignItems: 'center',
   },
