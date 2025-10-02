@@ -59,7 +59,7 @@ export default function ReportScreen({ navigation }: Props) {
             icon={() => (
               <IconButton
                 mode="contained"
-                size={20}
+                size={25}
                 icon="information"
                 iconColor={colors.onPrimary}
                 containerColor={colors.primary}

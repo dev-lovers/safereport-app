@@ -38,10 +38,10 @@ export default function HomeScreen({ navigation }: Props) {
             subtitle="Bem-vindo ao SafeReport"
             left={() => (
               <Avatar.Icon
-                icon="shield-check"
                 size={40}
-                style={{ backgroundColor: colors.secondaryContainer ?? colors.primary }}
-                color={colors.onSecondaryContainer ?? colors.onPrimary}
+                icon="shield-check"
+                color={colors.onPrimary}
+                style={{ backgroundColor: colors.primary }}
               />
             )}
           />
