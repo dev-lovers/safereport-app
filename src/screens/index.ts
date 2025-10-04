@@ -1,10 +1,11 @@
+export { default as AboutScreen } from './AboutScreen/AboutScreen';
 export { default as AuthScreen } from './Auth/AuthScreen';
 export { default as DirectionsScreen } from './Directions/DirectionsScreen';
+export { default as FeedbackScreen } from './Feedback/FeedbackScreen';
 export { default as HomeScreen } from './Home/HomeScreen';
 export { default as MapScreen } from './Map/MapScreen';
 export { default as PlaceSearchScreen } from './PlaceSearch/PlaceSearchScreen';
+export { default as PrivacyScreen } from './PrivacyScreen/PrivacyScreen';
 export { default as ProfileScreen } from './Profile/ProfileScreen';
 export { default as ReportScreen } from './Report/ReportScreen';
-export { default as AboutScreen } from './Settings/AboutScreen';
-export { default as PrivacyScreen } from './Settings/PrivacyScreen';
 export { default as SettingsScreen } from './Settings/SettingsScreen';

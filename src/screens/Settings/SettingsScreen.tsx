@@ -120,6 +120,19 @@ export default function SettingsScreen({ navigation }: Props) {
         />
         <Divider style={styles.divider} />
         <List.Item
+          title="Avaliação"
+          titleStyle={{ color: colors.onSurface }}
+          description="Compartilhe sua opinião"
+          left={props => (
+            <List.Icon
+              {...props}
+              icon="star-outline"
+              color={colors.onSurfaceVariant ?? props.color}
+            />
+          )}
+          onPress={() => navigation.navigate('FeedbackScreen')}
+        />
+        <List.Item
           title="Privacidade"
           titleStyle={{ color: colors.onSurface }}
           left={props => (

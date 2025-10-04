@@ -35,6 +35,7 @@ export type ProfileStackParamList = {
   SettingsScreen: undefined;
   PrivacyScreen: undefined;
   AboutScreen: undefined;
+  FeedbackScreen: undefined;
 };
 
 export type RootTabParamList = {

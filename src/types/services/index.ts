@@ -124,3 +124,9 @@ export type FetchRouteResult = {
   distanceMeters?: number;
   durationSeconds?: number;
 };
+
+export type FeedbackPayload = {
+  ratings: { map: number; routes: number; reportPortal: number };
+  comment: string | null;
+  createdAt: string;
+};
