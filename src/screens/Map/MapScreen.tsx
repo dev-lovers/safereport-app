@@ -514,9 +514,7 @@ const styles = StyleSheet.create({
     width: 50,
   },
   modal: {
-    marginHorizontal: 20,
-    borderRadius: 12,
-    padding: 8,
+    padding: 20,
     justifyContent: 'center',
     alignItems: 'center',
   },
