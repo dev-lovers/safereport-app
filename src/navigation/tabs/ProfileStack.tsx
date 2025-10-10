@@ -18,7 +18,7 @@ const Stack = createNativeStackNavigator<ProfileStackParamList>();
 
 export default function ProfileStack() {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator initialRouteName="ProfileScreen">
       <Stack.Group screenOptions={{ headerShown: false }}>
         <Stack.Screen
           name="ProfileScreen"

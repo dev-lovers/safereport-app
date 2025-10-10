@@ -70,7 +70,14 @@ export default function SettingsScreen({ navigation }: Props) {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Appbar.Header mode="center-aligned" style={{ backgroundColor: colors.primary }}>
-        <Appbar.BackAction color={colors.onPrimary} onPress={() => navigation.goBack()} />
+        <Appbar.BackAction
+          color={colors.onPrimary}
+          onPress={() =>
+            navigation.navigate('ProfileStack', {
+              screen: 'ProfileScreen',
+            })
+          }
+        />
         <Appbar.Content
           title="Configurações"
           titleStyle={{ textAlign: 'center', color: colors.onPrimary }}
@@ -128,6 +135,13 @@ export default function SettingsScreen({ navigation }: Props) {
               {...props}
               icon="star-outline"
               color={colors.onSurfaceVariant ?? props.color}
+            />
+          )}
+          right={props => (
+            <List.Icon
+              {...props}
+              icon="chevron-right"
+              color={colors.onSurfaceVariant ?? colors.onSurface}
             />
           )}
           onPress={() => navigation.navigate('FeedbackScreen')}

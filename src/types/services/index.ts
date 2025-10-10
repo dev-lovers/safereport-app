@@ -5,39 +5,32 @@ import { Place, TravelMode } from '../context';
 export type UUID = string;
 export type ISODateString = string;
 
-export interface HotspotsRequest {
-  latitude: number;
-  longitude: number;
+export interface NamedRef {
+  id: UUID;
+  name: string;
+}
+export interface TypedRef extends NamedRef {
+  type: string;
 }
 
-export interface RegionInfo {
+export interface RegionMetadata {
   id: UUID;
   region: string;
   state: string;
   enabled: boolean;
 }
 
-export interface IdName {
-  id: UUID;
-  name: string;
-}
-
-export interface IdNameType extends IdName {
-  type: string;
-}
-
-export interface OccurrenceTransport {
+export interface TransportDisruption {
   id: UUID;
   occurrenceId: UUID;
-  transport: IdName;
+  transport: NamedRef;
   interruptedTransport: boolean;
   dateInterruption: ISODateString;
   releaseDate: ISODateString;
   transportDescription: string;
 }
 
-export interface VictimCircumstance extends IdNameType {}
-
+export interface VictimCircumstance extends TypedRef {}
 export interface Victim {
   id: UUID;
   occurrenceId: UUID;
@@ -47,25 +40,25 @@ export interface Victim {
   deathDate: ISODateString | null;
   personType: string;
   age: number | null;
-  ageGroup: IdName;
-  genre: IdName;
+  ageGroup: NamedRef;
+  genre: NamedRef;
   race: string;
-  place: IdName;
-  serviceStatus: IdNameType;
-  qualifications: IdNameType[];
-  politicalPosition: IdNameType;
-  politicalStatus: IdNameType;
-  partie: null;
-  coorporation: IdName;
-  agentPosition: IdNameType;
-  agentStatus: IdNameType;
+  place: NamedRef;
+  serviceStatus: TypedRef;
+  qualifications: TypedRef[];
+  politicalPosition: TypedRef;
+  politicalStatus: TypedRef;
+  partie: string | null;
+  coorporation: NamedRef;
+  agentPosition: TypedRef;
+  agentStatus: TypedRef;
   unit: string;
 }
 
-export interface OccurrenceContextInfo {
-  mainReason: IdName;
-  complementaryReasons: IdName[];
-  clippings: IdName[];
+export interface OccurrenceContext {
+  mainReason: NamedRef;
+  complementaryReasons: NamedRef[];
+  clippings: NamedRef[];
   massacre: boolean;
   policeUnit: string;
 }
@@ -74,59 +67,66 @@ export interface Occurrence {
   id: UUID;
   documentNumber: number;
   address: string;
-  state: IdName;
-  region: RegionInfo;
-  city: IdName;
-  neighborhood: IdName;
-  subNeighborhood: IdName | null;
-  locality: IdName | null;
+  state: NamedRef;
+  region: RegionMetadata;
+  city: NamedRef;
+  neighborhood: NamedRef;
+  subNeighborhood: NamedRef | null;
+  locality: NamedRef | null;
   latitude: number;
   longitude: number;
   date: ISODateString;
   policeAction: boolean;
   agentPresence: boolean;
   relatedRecord: string | null;
-  contextInfo: OccurrenceContextInfo;
-  transports: OccurrenceTransport[];
+  contextInfo: OccurrenceContext;
+  transports: TransportDisruption[];
   victims: Victim[];
   animalVictims: unknown[];
-  cluster: number;
+  cluster?: number;
 }
 
-export interface HotspotsResponse {
+export interface OccurrenceListResponse {
   message: string;
   data: Occurrence[];
 }
 
-export interface ApiPlace {
+export interface PlaceSuggestion {
   id: string;
   address: string;
   description: string;
   latitude: number;
   longitude: number;
 }
+export type PlaceSuggestionsResponse = PlaceSuggestion[];
+export type GeocodeResult = PlaceSuggestion;
+export type ReverseGeocodeResult = PlaceSuggestion;
 
-export type AutocompleteResponse = ApiPlace[];
-
-export type GeocodeResponse = ApiPlace;
-
-export type ReverseGeocodeResponse = ApiPlace;
-
-export type FetchRouteParams = {
+export type RouteRequest = {
   origin: Place;
   destination: Place;
   travelMode: TravelMode;
   signal?: AbortSignal;
 };
 
-export type FetchRouteResult = {
+export type RouteResult = {
   coords: LatLng[];
   distanceMeters?: number;
   durationSeconds?: number;
 };
 
-export type FeedbackPayload = {
-  ratings: { map: number; routes: number; reportPortal: number };
+export interface ReviewRatings {
+  map: number;
+  routes: number;
+  reportPortal: number;
+}
+
+export interface ReviewRequest {
+  ratings: ReviewRatings;
   comment: string | null;
-  createdAt: string;
-};
+}
+
+export interface ReviewResponse {
+  message: string;
+  review: ReviewRequest;
+}

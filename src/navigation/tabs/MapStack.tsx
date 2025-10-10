@@ -12,7 +12,7 @@ const Stack = createNativeStackNavigator<MapStackParamList>();
 
 export default function MapStack() {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator initialRouteName="MapScreen">
       <Stack.Group screenOptions={{ headerShown: false }}>
         <Stack.Screen name="MapScreen" component={MapScreen} options={{ title: 'Mapa' }} />
         <Stack.Screen

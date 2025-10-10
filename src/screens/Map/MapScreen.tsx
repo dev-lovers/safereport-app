@@ -3,7 +3,7 @@ import { useAppContext, useDirectionsContext, usePublishEvent } from '@context';
 import { useRouteFlow } from '@hooks';
 import { MapStackScreenProps } from '@navigation/tabs/MapStack';
 import { useFocusEffect } from '@react-navigation/native';
-import { getOccurrencesByCoordinates } from '@services';
+import { fetchOccurrencesByCoordinates } from '@services';
 import { Occurrence, Place } from '@types';
 import * as Device from 'expo-device';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -102,7 +102,7 @@ export default function MapScreen({ navigation, route }: Props) {
       setMarkersLoading(true);
 
       try {
-        const results = await getOccurrencesByCoordinates(latitude, longitude);
+        const results = await fetchOccurrencesByCoordinates(latitude, longitude);
         if (mySeq !== seqRef.current) return;
 
         setOccurrences(results);
@@ -165,6 +165,7 @@ export default function MapScreen({ navigation, route }: Props) {
 
   const handleFetchOccurrences = useCallback(() => {
     const center = currentCam ?? currentRegion;
+
     fetchOccurrences(center.latitude, center.longitude, center);
   }, [currentCam, currentRegion, fetchOccurrences]);
 

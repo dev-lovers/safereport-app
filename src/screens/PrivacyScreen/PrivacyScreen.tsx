@@ -11,7 +11,14 @@ export default function PrivacyScreen({ navigation }: Props) {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Appbar.Header mode="center-aligned" style={{ backgroundColor: colors.primary }}>
-        <Appbar.BackAction color={colors.onPrimary} onPress={() => navigation.goBack()} />
+        <Appbar.BackAction
+          color={colors.onPrimary}
+          onPress={() =>
+            navigation.navigate('ProfileStack', {
+              screen: 'SettingsScreen',
+            })
+          }
+        />
         <Appbar.Content title="Privacidade" titleStyle={{ color: colors.onPrimary }} />
       </Appbar.Header>
       <ScrollView contentContainerStyle={styles.content}>

@@ -19,6 +19,7 @@ export default function TabNavigator() {
 
   return (
     <Tab.Navigator
+      initialRouteName="HomeStack"
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: colors.primary,

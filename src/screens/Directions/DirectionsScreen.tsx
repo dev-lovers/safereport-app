@@ -167,7 +167,11 @@ export default function DirectionsScreen({ navigation }: Props) {
           iconColor={colors.onPrimary}
           containerColor={colors.primary}
           style={styles.backBtn}
-          onPress={() => navigation.goBack()}
+          onPress={() =>
+            navigation.navigate('MapStack', {
+              screen: 'MapScreen',
+            })
+          }
           accessibilityLabel="Voltar"
         />
         <View style={styles.inputsBox}>

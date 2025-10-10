@@ -142,7 +142,9 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
       if (hasBoth) {
         navigation.navigate('MapScreen', { confirmStart: true, source: 'DirectionsFlow' } as any);
       } else {
-        navigation.goBack();
+        navigation.navigate('MapStack', {
+          screen: 'DirectionsScreen',
+        });
       }
     },
     [
@@ -194,7 +196,9 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     if (hasBoth) {
       navigation.navigate('MapScreen', { confirmStart: true, source: 'DirectionsFlow' } as any);
     } else {
-      navigation.goBack();
+      navigation.navigate('MapStack', {
+        screen: 'DirectionsScreen',
+      });
     }
   }, [
     carry?.otherPlace,
@@ -228,7 +232,11 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
           iconColor={colors.onPrimary}
           containerColor={colors.primary}
           style={styles.backBtn}
-          onPress={() => navigation.goBack()}
+          onPress={() =>
+            navigation.navigate('MapStack', {
+              screen: 'DirectionsScreen',
+            })
+          }
           accessibilityLabel="Voltar"
         />
         <View style={styles.inputsBox}>

@@ -12,7 +12,7 @@ const Stack = createNativeStackNavigator<ReportStackParamList>();
 
 export default function ReportStack() {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator initialRouteName="ReportScreen">
       <Stack.Group screenOptions={{ headerShown: false }}>
         <Stack.Screen
           name="ReportScreen"

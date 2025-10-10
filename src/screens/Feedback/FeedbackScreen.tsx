@@ -1,8 +1,9 @@
 import { usePublishEvent } from '@context';
 import { ProfileStackScreenProps } from '@navigation/tabs/ProfileStack';
-import { FeedbackPayload } from '@types';
+import { submitReview } from '@services';
+import { ReviewRequest } from '@types';
 import React, { useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { Appbar, Button, Card, SegmentedButtons, TextInput, useTheme } from 'react-native-paper';
 
 type Props = ProfileStackScreenProps<'FeedbackScreen'>;
@@ -18,6 +19,7 @@ export default function FeedbackScreen({ navigation }: Props) {
   const [routesRating, setRoutesRating] = useState<string | null>(null);
   const [portalRating, setPortalRating] = useState<string | null>(null);
   const [comment, setComment] = useState('');
+  const [sending, setSending] = useState(false);
 
   const canSend = useMemo(
     () => !!mapRating && !!routesRating && !!portalRating,
@@ -48,13 +50,19 @@ export default function FeedbackScreen({ navigation }: Props) {
         reportPortal: toRating(portalRating!),
       },
       comment: comment.trim() || null,
-      createdAt: new Date().toISOString(),
-    } satisfies FeedbackPayload;
+    } satisfies ReviewRequest;
 
     try {
-      console.log(payload);
+      setSending(true);
+
+      const res = await submitReview(payload);
+
+      if (__DEV__) console.log(res.message);
+
+      Keyboard.dismiss();
 
       publish({ type: 'toast', message: 'Obrigado pelo feedback!' });
+
       setMapRating(null);
       setRoutesRating(null);
       setPortalRating(null);
@@ -64,6 +72,8 @@ export default function FeedbackScreen({ navigation }: Props) {
         type: 'toast',
         message: 'Não foi possível enviar sua avaliação. Tente novamente.',
       });
+    } finally {
+      setSending(false);
     }
   }, [mapRating, routesRating, portalRating, comment, publish]);
 
@@ -78,7 +88,14 @@ export default function FeedbackScreen({ navigation }: Props) {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Appbar.Header mode="center-aligned" style={{ backgroundColor: colors.primary }}>
-        <Appbar.BackAction color={colors.onPrimary} onPress={() => navigation.goBack()} />
+        <Appbar.BackAction
+          color={colors.onPrimary}
+          onPress={() =>
+            navigation.navigate('ProfileStack', {
+              screen: 'SettingsScreen',
+            })
+          }
+        />
         <Appbar.Content title="Avaliação" titleStyle={{ color: colors.onPrimary }} />
       </Appbar.Header>
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
@@ -141,6 +158,10 @@ export default function FeedbackScreen({ navigation }: Props) {
           numberOfLines={5}
           mode="outlined"
           maxLength={500}
+          submitBehavior="blurAndSubmit"
+          onSubmitEditing={() => {
+            if (canSend && !sending) handleSend();
+          }}
           left={<TextInput.Icon icon="comment-text-outline" />}
           right={<TextInput.Affix text={`${comment.length}/500`} />}
           style={[styles.textInput, { backgroundColor: colors.surface }]}
@@ -163,7 +184,8 @@ export default function FeedbackScreen({ navigation }: Props) {
             mode="contained"
             icon="send"
             onPress={handleSend}
-            disabled={!canSend}
+            disabled={!canSend || sending}
+            loading={sending}
             accessibilityLabel="Enviar avaliação"
             contentStyle={styles.buttonContent}
             style={styles.buttonPrimary}

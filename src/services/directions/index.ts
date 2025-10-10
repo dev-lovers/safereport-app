@@ -1,4 +1,4 @@
-import { FetchRouteParams, FetchRouteResult, TravelMode } from '@types';
+import { RouteRequest, RouteResult, TravelMode } from '@types';
 import { LatLng } from 'react-native-maps';
 
 const OSRM_BASE_URL = 'https://router.project-osrm.org';
@@ -8,7 +8,7 @@ export async function fetchRouteOSRM({
   destination,
   travelMode,
   signal,
-}: FetchRouteParams): Promise<FetchRouteResult> {
+}: RouteRequest): Promise<RouteResult> {
   const profile = mapTravelModeToOsrmProfile(travelMode);
 
   const coords = `${toLon(origin)},${toLat(origin)};${toLon(destination)},${toLat(destination)}`;

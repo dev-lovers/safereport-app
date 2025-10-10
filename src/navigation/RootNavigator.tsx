@@ -11,7 +11,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 export default function RootNavigator() {
   return (
     <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator initialRouteName="Root" screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Root" component={TabNavigator} />
         <Stack.Screen name="AuthScreen" component={AuthScreen} />
       </Stack.Navigator>

@@ -1,58 +1,93 @@
-import { http } from './http';
 import {
-  AutocompleteResponse,
-  GeocodeResponse,
-  HotspotsRequest,
-  HotspotsResponse,
+  GeocodeResult,
   Occurrence,
-  ReverseGeocodeResponse,
-} from './types';
+  OccurrenceListResponse,
+  PlaceSuggestionsResponse,
+  ReverseGeocodeResult,
+  ReviewRequest,
+  ReviewResponse,
+} from '@types';
 
-export * from './types';
+import { http } from './http';
 
 const apiClient = {
-  async getHotspots(body: HotspotsRequest): Promise<HotspotsResponse> {
-    const { data } = await http.post<HotspotsResponse>('/occurrences/hotspots', body, {});
+  async fetchOccurrences(params: {
+    latitude: number;
+    longitude: number;
+  }): Promise<OccurrenceListResponse> {
+    const { data } = await http.post<OccurrenceListResponse>('/occurrences', params);
     return data;
   },
 
-  async autocomplete(query: string): Promise<AutocompleteResponse> {
-    const { data } = await http.get<AutocompleteResponse>('/places/autocomplete', {
+  async analyzeOccurrencesHotspots(params: {
+    latitude: number;
+    longitude: number;
+  }): Promise<OccurrenceListResponse> {
+    const { data } = await http.post<OccurrenceListResponse>('/occurrences/hotspots', params);
+    return data;
+  },
+
+  async fetchPlaceSuggestions(query: string): Promise<PlaceSuggestionsResponse> {
+    const { data } = await http.get<PlaceSuggestionsResponse>('/suggestions', {
       params: { query },
     });
     return data;
   },
 
-  async geocode(address: string): Promise<GeocodeResponse> {
-    const { data } = await http.post<GeocodeResponse>('/places/geocode', { address });
+  async geocodePlace(address: string): Promise<GeocodeResult> {
+    const { data } = await http.get<GeocodeResult>('/geocoding', {
+      params: { address },
+    });
     return data;
   },
 
-  async reverseGeocode(latitude: number, longitude: number): Promise<ReverseGeocodeResponse> {
-    const { data } = await http.post<ReverseGeocodeResponse>('/places/geocode/reverse', {
-      latitude,
-      longitude,
+  async reverseGeocodeCoordinates(
+    latitude: number,
+    longitude: number,
+  ): Promise<ReverseGeocodeResult> {
+    const { data } = await http.get<ReverseGeocodeResult>('/geocoding/reverse', {
+      params: { latitude, longitude },
     });
+    return data;
+  },
+
+  async createReview(payload: ReviewRequest): Promise<ReviewResponse> {
+    const { data } = await http.post<ReviewResponse>('/reviews', payload);
     return data;
   },
 };
 
-export async function getOccurrencesByCoordinates(lat: number, lng: number): Promise<Occurrence[]> {
-  const res = await apiClient.getHotspots({ latitude: lat, longitude: lng });
+export async function fetchOccurrencesByCoordinates(
+  lat: number,
+  lng: number,
+): Promise<Occurrence[]> {
+  const res = await apiClient.fetchOccurrences({ latitude: lat, longitude: lng });
   return res.data;
 }
 
-export function getPlaceSuggestions(input: string): Promise<AutocompleteResponse> {
-  return apiClient.autocomplete(input);
+export async function loadOccurrencesNearCoordinates(
+  lat: number,
+  lng: number,
+): Promise<Occurrence[]> {
+  const res = await apiClient.analyzeOccurrencesHotspots({ latitude: lat, longitude: lng });
+  return res.data;
 }
 
-export function geocodeAddress(address: string): Promise<GeocodeResponse> {
-  return apiClient.geocode(address);
+export function getPlaceSuggestions(input: string): Promise<PlaceSuggestionsResponse> {
+  return apiClient.fetchPlaceSuggestions(input);
+}
+
+export function geocodeAddress(address: string): Promise<GeocodeResult> {
+  return apiClient.geocodePlace(address);
 }
 
 export function reverseGeocodeCoordinates(
   latitude: number,
   longitude: number,
-): Promise<ReverseGeocodeResponse> {
-  return apiClient.reverseGeocode(latitude, longitude);
+): Promise<ReverseGeocodeResult> {
+  return apiClient.reverseGeocodeCoordinates(latitude, longitude);
+}
+
+export function submitReview(payload: ReviewRequest): Promise<ReviewResponse> {
+  return apiClient.createReview(payload);
 }
