@@ -1,6 +1,6 @@
 import { NavigatorScreenParams } from '@react-navigation/native';
 
-import { Place, TravelMode } from '../context';
+import { Place, type TravelMode } from '../contexts';
 
 export type HomeStackParamList = {
   HomeScreen: undefined;

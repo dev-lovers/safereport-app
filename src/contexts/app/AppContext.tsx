@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppContextData, Result, UserLocation } from '@types';
+import { AppContextData, type Result, UserLocation } from '@types';
 import * as Location from 'expo-location';
 import React, {
   createContext,

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppTheme, PreferencesContextData, Result } from '@types';
+import { type AppTheme, PreferencesContextData, type Result } from '@types';
 import React, {
   createContext,
   ReactNode,

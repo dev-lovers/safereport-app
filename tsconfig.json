@@ -6,7 +6,7 @@
     "paths": {
       "@assets/*": ["../assets/*"],
       "@components/*": ["components/*"],
-      "@context/*": ["context/*"],
+      "@contexts/*": ["contexts/*"],
       "@hooks/*": ["hooks/*"],
       "@navigation/*": ["navigation/*"],
       "@screens/*": ["screens/*"],

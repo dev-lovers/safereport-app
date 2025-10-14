@@ -1,4 +1,4 @@
-import { useNotificationsContext, usePreferencesContext, usePublishEvent } from '@context';
+import { useNotificationsContext, usePreferencesContext, usePublishEvent } from '@contexts';
 import { ProfileStackScreenProps } from '@navigation/tabs/ProfileStack';
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';

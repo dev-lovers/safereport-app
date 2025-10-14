@@ -12,7 +12,7 @@ module.exports = function (api) {
           alias: {
             '@assets': './assets',
             '@components': './src/components',
-            '@context': './src/context',
+            '@contexts': './src/contexts',
             '@hooks': './src/hooks',
             '@navigation': './src/navigation',
             '@screens': './src/screens',

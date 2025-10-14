@@ -1,5 +1,5 @@
 import { Dispatch, SetStateAction } from 'react';
-import { LatLng } from 'react-native-maps';
+import type { LatLng } from 'react-native-maps';
 
 export type BusEvent =
   | {
@@ -22,10 +22,10 @@ export interface EventBusContextData {
   subscribe: (h: Handler) => () => void;
 }
 
-export type UserLocation = {
+export interface UserLocation {
   latitude: number;
   longitude: number;
-};
+}
 
 export type Result<Code extends string = string> =
   | { ok: true }
@@ -40,11 +40,11 @@ export interface AppContextData {
   lastLocError: { code: 'PERMISSION_DENIED' | 'UNAVAILABLE' | 'UNKNOWN'; message: string } | null;
 }
 
-export type User = {
+export interface User {
   id: string;
   name: string;
   email: string;
-};
+}
 
 export interface AuthContextData {
   user: User | null;
@@ -55,24 +55,27 @@ export interface AuthContextData {
   signOut: () => Promise<Result<'PERSISTENCE'>>;
 }
 
-export type FeedbackAction = {
+export interface FeedbackAction {
   label: string;
   onPress?: () => void;
-};
+}
 
-export type NotifyOptions = {
+export interface NotifyOptions {
   title: string;
   message: string;
   actions?: FeedbackAction[];
-};
+}
 
-export type ToastAction = { label: string; onPress?: () => void };
+export interface ToastAction {
+  label: string;
+  onPress?: () => void;
+}
 
-export type ToastOptions = {
+export interface ToastOptions {
   message: string;
   duration?: number;
   action?: ToastAction;
-};
+}
 
 export interface FeedbackContextData {
   notify: (opts: NotifyOptions) => void;
@@ -95,14 +98,14 @@ export interface PreferencesContextData {
   toggleTheme: () => Promise<Result<'PERSISTENCE'>>;
 }
 
-export type Place = {
+export interface Place {
   id: string;
   address: string;
   description: string;
   latitude: number;
   longitude: number;
   timestamp?: number;
-};
+}
 
 export interface PlacesContextData {
   selectedOrigin: Place | null;
@@ -118,20 +121,20 @@ export interface PlacesContextData {
 
 export type TravelMode = 'car' | 'motorbike' | 'walk';
 
-export type DraftRoute = {
+export interface DraftRoute {
   origin?: Place;
   destination?: Place;
   travelMode?: TravelMode;
-};
+}
 
-export type ActiveRoute = {
+export interface ActiveRoute {
   origin: Place;
   destination: Place;
   travelMode: TravelMode;
   coords: LatLng[];
   distanceMeters?: number;
   durationSeconds?: number;
-};
+}
 
 export type RouteStatus = 'idle' | 'draft' | 'calculating' | 'active';
 
@@ -144,6 +147,7 @@ export interface DirectionsContextData {
   clearDraft(): void;
   startFromDraft(): Promise<void>;
   recalculate(): Promise<void>;
+  recalculateFrom(originOverride: Place): Promise<void>;
   end(): void;
   hasDraft: boolean;
   hasBothEnds: boolean;

@@ -1,4 +1,4 @@
-import { useAuthContext, useNotificationsContext } from '@context';
+import { useAuthContext, useNotificationsContext } from '@contexts';
 import { HomeStackScreenProps } from '@navigation/tabs/HomeStack';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';

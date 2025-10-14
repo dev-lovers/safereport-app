@@ -1,4 +1,4 @@
-import { useAuthContext, usePublishEvent } from '@context';
+import { useAuthContext, usePublishEvent } from '@contexts';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '@types';
 import React, { useState } from 'react';

@@ -1,4 +1,4 @@
-import '../notifications/notificationHandler';
+import './notificationHandler';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NotificationContextData } from '@types';

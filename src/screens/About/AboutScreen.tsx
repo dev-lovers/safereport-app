@@ -43,10 +43,6 @@ export default function AboutScreen({ navigation }: Props) {
             title="Denúncia via Delegacia Virtual (SINESP)"
             left={() => <List.Icon icon="shield-check-outline" color={colors.primary} />}
           />
-        </List.Section>
-        <Divider style={styles.divider} />
-        <List.Section>
-          <List.Subheader style={{ color: colors.primary }}>Em estudo</List.Subheader>
           <List.Item
             title="Rotas com contexto de risco"
             left={() => <List.Icon icon="routes" color={colors.primary} />}

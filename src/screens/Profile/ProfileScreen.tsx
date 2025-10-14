@@ -1,4 +1,4 @@
-import { useAuthContext } from '@context';
+import { useAuthContext } from '@contexts';
 import { ProfileStackScreenProps } from '@navigation/tabs/ProfileStack';
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';

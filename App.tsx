@@ -1,4 +1,4 @@
-import GlobalProvider from '@context/GlobalProvider';
+import GlobalProvider from '@contexts/GlobalProvider';
 import RootNavigator from '@navigation/RootNavigator';
 import React from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';

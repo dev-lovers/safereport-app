@@ -1,7 +1,7 @@
-import { useAppContext, useDirectionsContext, usePlacesContext } from '@context';
+import { useAppContext, useDirectionsContext, usePlacesContext } from '@contexts';
 import { MapStackScreenProps } from '@navigation/tabs/MapStack';
 import { geocodeAddress, getPlaceSuggestions, reverseGeocodeCoordinates } from '@services';
-import { Place, TravelMode } from '@types';
+import { Place, type TravelMode } from '@types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
 import {

@@ -1,8 +1,6 @@
-import { useAppContext, useDirectionsContext, usePlacesContext } from '@context';
-import { Place } from '@types';
+import { useAppContext, useDirectionsContext, usePlacesContext } from '@contexts';
+import { Place, type ResetMode } from '@types';
 import { useCallback } from 'react';
-
-export type ResetMode = 'preserve-user' | 'clear-all';
 
 export function useRouteFlow() {
   const { userLocation } = useAppContext();

@@ -1,4 +1,4 @@
-export { default as AboutScreen } from './AboutScreen/AboutScreen';
+export { default as AboutScreen } from './About/AboutScreen';
 export { default as AuthScreen } from './Auth/AuthScreen';
 export { default as DirectionsScreen } from './Directions/DirectionsScreen';
 export { default as FeedbackScreen } from './Feedback/FeedbackScreen';

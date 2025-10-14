@@ -1,4 +1,4 @@
-import { BusEvent } from '@types';
+import { type BusEvent } from '@types';
 import { useCallback, useEffect, useRef } from 'react';
 
 import { useEventBusContext } from '../eventBus/EventBusContext';

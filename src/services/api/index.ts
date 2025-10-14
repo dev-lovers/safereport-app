@@ -1,9 +1,9 @@
 import {
-  GeocodeResult,
+  type GeocodeResult,
   Occurrence,
   OccurrenceListResponse,
-  PlaceSuggestionsResponse,
-  ReverseGeocodeResult,
+  type PlaceSuggestionsResponse,
+  type ReverseGeocodeResult,
   ReviewRequest,
   ReviewResponse,
 } from '@types';

@@ -1,4 +1,4 @@
-import { usePublishEvent } from '@context';
+import { usePublishEvent } from '@contexts';
 import { ReportStackScreenProps } from '@navigation/tabs/ReportStack';
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';

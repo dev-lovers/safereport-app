@@ -1,6 +1,6 @@
-import { LatLng } from 'react-native-maps';
+import type { LatLng } from 'react-native-maps';
 
-import { Place, TravelMode } from '../context';
+import { Place, type TravelMode } from '../contexts';
 
 export type UUID = string;
 export type ISODateString = string;
@@ -31,6 +31,7 @@ export interface TransportDisruption {
 }
 
 export interface VictimCircumstance extends TypedRef {}
+
 export interface Victim {
   id: UUID;
   occurrenceId: UUID;
@@ -102,19 +103,6 @@ export type PlaceSuggestionsResponse = PlaceSuggestion[];
 export type GeocodeResult = PlaceSuggestion;
 export type ReverseGeocodeResult = PlaceSuggestion;
 
-export type RouteRequest = {
-  origin: Place;
-  destination: Place;
-  travelMode: TravelMode;
-  signal?: AbortSignal;
-};
-
-export type RouteResult = {
-  coords: LatLng[];
-  distanceMeters?: number;
-  durationSeconds?: number;
-};
-
 export interface ReviewRatings {
   map: number;
   routes: number;
@@ -129,4 +117,31 @@ export interface ReviewRequest {
 export interface ReviewResponse {
   message: string;
   review: ReviewRequest;
+}
+
+export interface RiskOptions {
+  enabled?: boolean;
+  sigmaMeters?: number;
+  influenceRadiusMeters?: number;
+  sampleEveryMeters?: number;
+  durationWeight?: number;
+  riskWeight?: number;
+  occurrenceSamplePoints?: number;
+}
+
+export interface FetchRouteGoogleArgs {
+  origin: Place;
+  destination: Place;
+  travelMode: TravelMode;
+  signal?: AbortSignal;
+  occurrences?: Occurrence[];
+  risk?: RiskOptions;
+}
+
+export interface Candidate {
+  coords: LatLng[];
+  distanceMeters: number;
+  durationSeconds: number;
+  riskScore: number;
+  cost: number;
 }

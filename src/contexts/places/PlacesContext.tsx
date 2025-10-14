@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { reverseGeocodeCoordinates } from '@services';
-import { Place, PlacesContextData, Result } from '@types';
+import { Place, PlacesContextData, type Result } from '@types';
 import React, {
   createContext,
   ReactNode,

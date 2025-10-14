@@ -1,4 +1,4 @@
-import { usePublishEvent } from '@context';
+import { usePublishEvent } from '@contexts';
 import { ProfileStackScreenProps } from '@navigation/tabs/ProfileStack';
 import { submitReview } from '@services';
 import { ReviewRequest } from '@types';

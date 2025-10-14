@@ -1,7 +1,7 @@
-import { useAppContext, useDirectionsContext, usePlacesContext } from '@context';
+import { useAppContext, useDirectionsContext, usePlacesContext } from '@contexts';
 import { MapStackScreenProps } from '@navigation/tabs/MapStack';
 import { useFocusEffect } from '@react-navigation/native';
-import { Place, TravelMode } from '@types';
+import { Place, type TravelMode } from '@types';
 import React, { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { IconButton, List, SegmentedButtons, TextInput, useTheme } from 'react-native-paper';

@@ -1,6 +1,6 @@
 import { OccurrenceMarker, OccurrenceModal } from '@components';
-import { useAppContext, useDirectionsContext, usePublishEvent } from '@context';
-import { useRouteFlow } from '@hooks';
+import { useAppContext, useDirectionsContext, usePublishEvent } from '@contexts';
+import { useRouteDeviation, useRouteFlow } from '@hooks';
 import { MapStackScreenProps } from '@navigation/tabs/MapStack';
 import { useFocusEffect } from '@react-navigation/native';
 import { fetchOccurrencesByCoordinates } from '@services';
@@ -8,8 +8,9 @@ import { Occurrence, Place } from '@types';
 import * as Device from 'expo-device';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import MapView, { LatLng, Marker, Polyline, PROVIDER_GOOGLE, Region } from 'react-native-maps';
+import MapView, { type LatLng, Marker, Polyline, PROVIDER_GOOGLE, Region } from 'react-native-maps';
 import {
+  ActivityIndicator,
   Appbar,
   Button,
   Card,
@@ -25,8 +26,16 @@ type Props = MapStackScreenProps<'MapScreen'>;
 export default function MapScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
   const { userLocation, permissionStatus, lastLocError, fetchUserLocation } = useAppContext();
-  const { draft, active, status, lastError, startFromDraft, recalculate, isActive } =
-    useDirectionsContext();
+  const {
+    draft,
+    active,
+    status,
+    lastError,
+    startFromDraft,
+    recalculate,
+    recalculateFrom,
+    isActive,
+  } = useDirectionsContext();
   const publish = usePublishEvent();
   const { endFlow, clearDraftIfCancelledOnFocus } = useRouteFlow();
 
@@ -103,6 +112,7 @@ export default function MapScreen({ navigation, route }: Props) {
 
       try {
         const results = await fetchOccurrencesByCoordinates(latitude, longitude);
+
         if (mySeq !== seqRef.current) return;
 
         setOccurrences(results);
@@ -274,6 +284,17 @@ export default function MapScreen({ navigation, route }: Props) {
     if (active?.coords?.length) fitToRoute(active.coords);
   }, [active, fitToRoute]);
 
+  useRouteDeviation({
+    isActive,
+    routeCoords: active?.coords,
+    userLocation,
+    status,
+    onRecalculateFrom: recalculateFrom,
+    deviationMeters: 90,
+    minIntervalMs: 15000,
+    periodicRefreshMs: 90000,
+  });
+
   useFocusEffect(clearDraftIfCancelledOnFocus(route.params?.confirmStart));
 
   const routeMarkers = useMemo(() => {
@@ -362,6 +383,41 @@ export default function MapScreen({ navigation, route }: Props) {
           )}
           {routePolyline}
         </MapView>
+        {markersLoading && (
+          <View pointerEvents="none" style={styles.occurrencesLoadingOverlay}>
+            <Card
+              mode="elevated"
+              style={styles.occurrencesLoadingCard}
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel="Carregando ocorrências"
+            >
+              <ActivityIndicator animating color={colors.primary} />
+              <Text variant="bodyMedium" style={{ marginLeft: 8, color: colors.onSurface }}>
+                Carregando ocorrências…
+              </Text>
+            </Card>
+          </View>
+        )}
+        {status === 'calculating' && (
+          <View
+            pointerEvents="none"
+            style={[styles.routeLoadingOverlay, { top: markersLoading ? 85 : 12 }]}
+          >
+            <Card
+              mode="elevated"
+              style={styles.routeLoadingCard}
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel={active ? 'Recalculando rota' : 'Calculando rota'}
+            >
+              <ActivityIndicator animating color={colors.primary} />
+              <Text variant="bodyMedium" style={{ marginLeft: 8, color: colors.onSurface }}>
+                {active ? 'Recalculando rota…' : 'Calculando rota…'}
+              </Text>
+            </Card>
+          </View>
+        )}
         <View pointerEvents="box-none" style={styles.zoomRailWrapper}>
           <Card
             style={[
@@ -451,8 +507,12 @@ export default function MapScreen({ navigation, route }: Props) {
                 {fmtDistance(active?.distanceMeters)} • {fmtDuration(active?.durationSeconds)}
               </Text>
               <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
-                <Button onPress={handleRecalculate} disabled={status === 'calculating'}>
-                  {status === 'calculating' ? 'Recalculando…' : 'Recalcular'}
+                <Button
+                  onPress={handleRecalculate}
+                  loading={status === 'calculating'}
+                  disabled={status === 'calculating'}
+                >
+                  Recalcular
                 </Button>
                 <Button
                   mode="contained"
@@ -514,9 +574,38 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     width: 50,
   },
+  occurrencesLoadingOverlay: {
+    position: 'absolute',
+    top: 12,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 4,
+  },
+  occurrencesLoadingCard: {
+    borderRadius: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   modal: {
     padding: 20,
     justifyContent: 'center',
+    alignItems: 'center',
+  },
+  routeLoadingOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 5,
+  },
+  routeLoadingCard: {
+    borderRadius: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
     alignItems: 'center',
   },
   navPanel: {
