@@ -1,2 +1,2 @@
-export * from './api';
-export * from './directions';
+export * from './api/apiClient';
+export * from './directions/directions';

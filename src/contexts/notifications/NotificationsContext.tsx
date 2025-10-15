@@ -44,8 +44,8 @@ export const NotificationsProvider = ({ children }: { children: ReactNode }) => 
       try {
         const value = await AsyncStorage.getItem('notificationsEnabled');
         if (value !== null) setNotificationsEnabled(value === 'true');
-      } catch (err) {
-        if (__DEV__) console.error('Erro ao ler notificationsEnabled do AsyncStorage:', err);
+      } catch (e) {
+        if (__DEV__) console.error('Erro ao ler notificationsEnabled do AsyncStorage:', e);
       }
     })();
   }, []);
@@ -63,8 +63,8 @@ export const NotificationsProvider = ({ children }: { children: ReactNode }) => 
         name: 'SafeReport Muted',
         importance: Notifications.AndroidImportance.NONE,
       });
-    } catch (err) {
-      if (__DEV__) console.error('Erro ao garantir canais de notificação (Android):', err);
+    } catch (e) {
+      if (__DEV__) console.error('Erro ao garantir canais de notificação (Android):', e);
     }
   }, []);
 
@@ -114,8 +114,8 @@ export const NotificationsProvider = ({ children }: { children: ReactNode }) => 
       const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
       if (__DEV__) console.log('[ExpoPushToken]', tokenData.data);
       return tokenData.data;
-    } catch (error) {
-      if (__DEV__) console.error('Erro ao obter token de push:', error);
+    } catch (e) {
+      if (__DEV__) console.error('Erro ao obter token de push:', e);
       return null;
     }
   }, [expoPushToken, publish]);
@@ -153,8 +153,8 @@ export const NotificationsProvider = ({ children }: { children: ReactNode }) => 
             repeats: false,
           },
         });
-      } catch (err) {
-        if (__DEV__) console.error('Erro ao agendar notificação:', err);
+      } catch (e) {
+        if (__DEV__) console.error('Erro ao agendar notificação:', e);
 
         publish({ type: 'toast', message: 'Não foi possível agendar a notificação.' });
       }
@@ -172,15 +172,15 @@ export const NotificationsProvider = ({ children }: { children: ReactNode }) => 
 
       try {
         await AsyncStorage.setItem('notificationsEnabled', JSON.stringify(newValue));
-      } catch (err) {
-        if (__DEV__) console.error('Erro ao persistir notificationsEnabled:', err);
+      } catch (e) {
+        if (__DEV__) console.error('Erro ao persistir notificationsEnabled:', e);
       }
 
       if (!newValue) {
         try {
           await Notifications.cancelAllScheduledNotificationsAsync();
-        } catch (err) {
-          if (__DEV__) console.error('Erro ao cancelar notificações agendadas:', err);
+        } catch (e) {
+          if (__DEV__) console.error('Erro ao cancelar notificações agendadas:', e);
         }
         setExpoPushToken(null);
 
@@ -201,8 +201,8 @@ export const NotificationsProvider = ({ children }: { children: ReactNode }) => 
           setNotificationsEnabled(false);
           try {
             await AsyncStorage.setItem('notificationsEnabled', 'false');
-          } catch (err) {
-            if (__DEV__) console.error('Rollback notificationsEnabled=false falhou:', err);
+          } catch (e) {
+            if (__DEV__) console.error('Rollback notificationsEnabled=false falhou:', e);
           }
           publish({
             type: 'dialog',

@@ -20,8 +20,12 @@ const MARKER_BY_REASON_ID: Record<string, any> = {
   'b70c8ccc-3c64-4189-8381-66b810a9797d': require('@assets/images/markers/police_operation.png'),
   // Briga
   '49265966-3f99-423f-a920-25ffbd264a37': require('@assets/images/markers/fight.png'),
-  //Disparo Acidental
+  // Disparo Acidental
   'f264a970-ebc2-4008-b0d4-20c07048256b': require('@assets/images/markers/accidental_discharge.png'),
+  // Ataque a civis
+  '43db6ba9-08bd-4f5c-b547-3135e6e67f32': require('@assets/images/markers/homicide.png'),
+  // Tortura
+  '242491ba-4b43-4187-aa36-58b26f418f67': require('@assets/images/markers/torture.png'),
 
   // Fallback
   default: require('@assets/images/markers/default.png'),

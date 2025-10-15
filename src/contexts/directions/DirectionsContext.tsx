@@ -108,11 +108,11 @@ export const DirectionsProvider: React.FC<React.PropsWithChildren> = ({ children
         };
 
         dispatch({ type: 'STARTED', active });
-      } catch (err: any) {
-        if (err?.name === 'AbortError') return;
+      } catch (e: any) {
+        if (e?.name === 'AbortError') return;
         dispatch({
           type: 'SET_ERROR',
-          message: err?.message ?? 'Falha ao calcular rota (Google Directions).',
+          message: e?.message ?? 'Falha ao calcular rota (Google Directions).',
         });
       } finally {
         if (inFlight.current === controller) inFlight.current = null;

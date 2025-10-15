@@ -31,8 +31,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const persistLocation = useCallback(async (coords: UserLocation) => {
     try {
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(coords));
-    } catch (err) {
-      if (__DEV__) console.warn('Falha ao persistir userLocation:', err);
+    } catch (e) {
+      if (__DEV__) console.warn('Falha ao persistir userLocation:', e);
     }
   }, []);
 
@@ -49,8 +49,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       } else {
         await AsyncStorage.removeItem(STORAGE_KEY);
       }
-    } catch (err) {
-      if (__DEV__) console.warn('Falha ao carregar userLocation persistida:', err);
+    } catch (e) {
+      if (__DEV__) console.warn('Falha ao carregar userLocation persistida:', e);
       try {
         await AsyncStorage.removeItem(STORAGE_KEY);
       } catch {}
@@ -99,8 +99,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       );
 
       watchRef.current = sub;
-    } catch (err) {
-      if (__DEV__) console.error('Erro ao iniciar watch de localização:', err);
+    } catch (e) {
+      if (__DEV__) console.error('Erro ao iniciar watch de localização:', e);
 
       setLastLocError({
         code: 'UNAVAILABLE',
@@ -168,8 +168,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       lastPersistAtRef.current = Date.now();
 
       return { ok: true };
-    } catch (err) {
-      if (__DEV__) console.error('Falha ao obter a posição atual:', err);
+    } catch (e) {
+      if (__DEV__) console.error('Falha ao obter a posição atual:', e);
 
       setLastLocError({
         code: 'UNKNOWN',
@@ -226,8 +226,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
           lastPersistAtRef.current = Date.now();
 
           await startWatching();
-        } catch (err) {
-          if (__DEV__) console.error('Falha ao obter posição inicial:', err);
+        } catch (e) {
+          if (__DEV__) console.error('Falha ao obter posição inicial:', e);
 
           setLastLocError({ code: 'UNKNOWN', message: 'Falha ao obter sua localização.' });
         }
@@ -278,8 +278,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
             stopWatching();
           }
-        } catch (err) {
-          if (__DEV__) console.warn('Falha ao revalidar permissão ao voltar ao app:', err);
+        } catch (e) {
+          if (__DEV__) console.warn('Falha ao revalidar permissão ao voltar ao app:', e);
         }
       }
     });

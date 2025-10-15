@@ -1,8 +1,8 @@
 import { usePublishEvent } from '@contexts';
 import { ProfileStackScreenProps } from '@navigation/tabs/ProfileStack';
-import { submitReview } from '@services';
+import { isCanceledError, submitReview, type ApiError } from '@services';
 import { ReviewRequest } from '@types';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { Appbar, Button, Card, SegmentedButtons, TextInput, useTheme } from 'react-native-paper';
 
@@ -20,6 +20,7 @@ export default function FeedbackScreen({ navigation }: Props) {
   const [portalRating, setPortalRating] = useState<string | null>(null);
   const [comment, setComment] = useState('');
   const [sending, setSending] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   const canSend = useMemo(
     () => !!mapRating && !!routesRating && !!portalRating,
@@ -53,11 +54,12 @@ export default function FeedbackScreen({ navigation }: Props) {
     } satisfies ReviewRequest;
 
     try {
+      abortRef.current?.abort();
+      abortRef.current = new AbortController();
+
       setSending(true);
 
-      const res = await submitReview(payload);
-
-      if (__DEV__) console.log(res.message);
+      const res = await submitReview(payload, { signal: abortRef.current.signal });
 
       Keyboard.dismiss();
 
@@ -67,7 +69,20 @@ export default function FeedbackScreen({ navigation }: Props) {
       setRoutesRating(null);
       setPortalRating(null);
       setComment('');
-    } catch {
+    } catch (e) {
+      const err = e as ApiError;
+
+      if (isCanceledError(err)) return;
+
+      if (__DEV__)
+        console.warn('[feedback] submit error', {
+          message: err.message,
+          status: err.status,
+          code: err.code,
+          endpoint: err.endpoint,
+          details: err.details,
+        });
+
       publish({
         type: 'toast',
         message: 'Não foi possível enviar sua avaliação. Tente novamente.',
@@ -84,6 +99,10 @@ export default function FeedbackScreen({ navigation }: Props) {
     setComment('');
     publish({ type: 'toast', message: 'Campos limpos.' });
   }, [publish]);
+
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

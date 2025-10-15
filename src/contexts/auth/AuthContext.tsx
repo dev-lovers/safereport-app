@@ -41,8 +41,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             await AsyncStorage.multiRemove(['authToken', 'user']);
           }
         }
-      } catch (err) {
-        if (__DEV__) console.error('Erro ao carregar autenticação persistida:', err);
+      } catch (e) {
+        if (__DEV__) console.error('Erro ao carregar autenticação persistida:', e);
       } finally {
         setLoading(false);
       }
@@ -64,8 +64,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           AsyncStorage.setItem('user', JSON.stringify(userData)),
         ]);
         return { ok: true };
-      } catch (err) {
-        if (__DEV__) console.error('Erro ao persistir dados de autenticação:', err);
+      } catch (e) {
+        if (__DEV__) console.error('Erro ao persistir dados de autenticação:', e);
         setAuthToken(null);
         setUser(null);
         setIsAuthenticated(false);
@@ -86,8 +86,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       await Promise.all([AsyncStorage.removeItem('authToken'), AsyncStorage.removeItem('user')]);
       return { ok: true };
-    } catch (err) {
-      if (__DEV__) console.error('Erro ao limpar dados de autenticação:', err);
+    } catch (e) {
+      if (__DEV__) console.error('Erro ao limpar dados de autenticação:', e);
       return { ok: false, code: 'PERSISTENCE', message: 'Falha ao limpar dados locais.' };
     }
   }, []);

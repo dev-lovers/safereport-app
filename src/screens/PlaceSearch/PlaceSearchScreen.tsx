@@ -1,6 +1,12 @@
 import { useAppContext, useDirectionsContext, usePlacesContext } from '@contexts';
 import { MapStackScreenProps } from '@navigation/tabs/MapStack';
-import { geocodeAddress, getPlaceSuggestions, reverseGeocodeCoordinates } from '@services';
+import {
+  fetchPlaceSuggestions,
+  geocodePlace,
+  isCanceledError,
+  reverseGeocodeCoordinates,
+  type ApiError,
+} from '@services';
 import { Place, type TravelMode } from '@types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
@@ -30,6 +36,9 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
 
   const lastSuggestQ = useRef('');
   const lastSearchQ = useRef('');
+  const abortSearchRef = useRef<AbortController | null>(null);
+  const abortSuggestRef = useRef<AbortController | null>(null);
+  const abortReverseRef = useRef<AbortController | null>(null);
 
   const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
@@ -74,12 +83,31 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
       return;
     }
     try {
+      abortSearchRef.current?.abort();
+      abortSearchRef.current = new AbortController();
       setLoading(true);
+
       lastSearchQ.current = q;
-      const place = await geocodeAddress(q);
+
+      const place = await geocodePlace(q, { signal: abortSearchRef.current.signal });
+
       if (lastSearchQ.current !== q) return;
+
       setResults(place ? [place] : []);
-    } catch {
+    } catch (e) {
+      const err = e as ApiError;
+
+      if (isCanceledError(err)) return;
+
+      if (__DEV__)
+        console.warn('[place-search] geocode error', {
+          message: err.message,
+          status: err.status,
+          code: err.code,
+          endpoint: err.endpoint,
+          details: err.details,
+        });
+
       setResults([]);
     } finally {
       setLoading(false);
@@ -95,12 +123,33 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     let cancelled = false;
     const t = setTimeout(async () => {
       try {
+        abortSuggestRef.current?.abort();
+        abortSuggestRef.current = new AbortController();
         setLoadingSuggest(true);
+
         lastSuggestQ.current = q;
-        const s = await getPlaceSuggestions(q);
-        if (!cancelled && lastSuggestQ.current === q) setSuggestions(s ?? []);
-      } catch {
-        if (!cancelled) setSuggestions([]);
+
+        const placeSuggestions = await fetchPlaceSuggestions(q, {
+          signal: abortSuggestRef.current.signal,
+        });
+
+        if (!cancelled && lastSuggestQ.current === q) setSuggestions(placeSuggestions ?? []);
+      } catch (e) {
+        const err = e as ApiError;
+
+        if (isCanceledError(err)) return;
+
+        if (!cancelled) {
+          if (__DEV__)
+            console.warn('[place-search] suggestions error', {
+              message: err.message,
+              status: err.status,
+              code: err.code,
+              endpoint: err.endpoint,
+              details: err.details,
+            });
+          setSuggestions([]);
+        }
       } finally {
         if (!cancelled) setLoadingSuggest(false);
       }
@@ -168,9 +217,28 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
 
     let enriched: Partial<Place> = {};
     try {
-      const rg = await reverseGeocodeCoordinates(userLocation.latitude, userLocation.longitude);
+      abortReverseRef.current?.abort();
+      abortReverseRef.current = new AbortController();
+
+      const rg = await reverseGeocodeCoordinates(userLocation.latitude, userLocation.longitude, {
+        signal: abortReverseRef.current.signal,
+      });
+
       enriched = { address: rg?.address ?? '', description: rg?.description ?? 'Seu Local' };
-    } catch {}
+    } catch (e) {
+      const err = e as ApiError;
+
+      if (isCanceledError(err)) return;
+
+      if (__DEV__)
+        console.warn('[place-search] reverse geocode error', {
+          message: err.message,
+          status: err.status,
+          code: err.code,
+          endpoint: err.endpoint,
+          details: err.details,
+        });
+    }
 
     const p: Place = {
       id: 'user-location',
@@ -221,6 +289,14 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     : 'Endereços selecionados aparecerão aqui.';
   const iconForSection = (kind: SectionKind) =>
     kind === 'results' ? 'map-marker' : kind === 'suggestions' ? 'magnify' : 'history';
+
+  useEffect(() => {
+    return () => {
+      abortSearchRef.current?.abort();
+      abortSuggestRef.current?.abort();
+      abortReverseRef.current?.abort();
+    };
+  }, []);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>

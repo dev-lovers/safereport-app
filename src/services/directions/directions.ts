@@ -124,7 +124,7 @@ async function loadOccurrencesCorridor(
   points = 5,
   signal?: AbortSignal,
 ): Promise<Occurrence[]> {
-  const { loadOccurrencesNearCoordinates } = await import('@services');
+  const { fetchOccurrencesHotspots } = await import('@services');
 
   const res: Record<string, Occurrence> = {};
 
@@ -136,7 +136,7 @@ async function loadOccurrencesCorridor(
     const lat = origin.latitude + i * latStep;
     const lng = origin.longitude + i * lonStep;
 
-    calls.push(loadOccurrencesNearCoordinates(lat, lng, { signal }));
+    calls.push(fetchOccurrencesHotspots(lat, lng, { signal }));
   }
 
   const batches = await Promise.allSettled(calls);

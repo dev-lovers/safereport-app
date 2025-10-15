@@ -3,12 +3,12 @@ import { useAppContext, useDirectionsContext, usePublishEvent } from '@contexts'
 import { useRouteDeviation, useRouteFlow } from '@hooks';
 import { MapStackScreenProps } from '@navigation/tabs/MapStack';
 import { useFocusEffect } from '@react-navigation/native';
-import { fetchOccurrencesByCoordinates } from '@services';
+import { fetchOccurrences as fetchOccurrencesApi, isCanceledError, type ApiError } from '@services';
 import { Occurrence, Place } from '@types';
 import * as Device from 'expo-device';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import MapView, { type LatLng, Marker, Polyline, PROVIDER_GOOGLE, Region } from 'react-native-maps';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE, Region, type LatLng } from 'react-native-maps';
 import {
   ActivityIndicator,
   Appbar,
@@ -45,6 +45,7 @@ export default function MapScreen({ navigation, route }: Props) {
   const seqRef = useRef(0);
   const lastQuery = useRef<{ lat: number; lng: number } | null>(null);
   const didFetchOnMount = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   const [occurrences, setOccurrences] = useState<Occurrence[]>([]);
   const [markersLoading, setMarkersLoading] = useState(true);
@@ -110,22 +111,39 @@ export default function MapScreen({ navigation, route }: Props) {
       const mySeq = ++seqRef.current;
       setMarkersLoading(true);
 
+      abortRef.current?.abort();
+      abortRef.current = new AbortController();
+
       try {
-        const results = await fetchOccurrencesByCoordinates(latitude, longitude);
+        const data = await fetchOccurrencesApi(latitude, longitude, {
+          signal: abortRef.current.signal,
+        });
 
         if (mySeq !== seqRef.current) return;
-
-        setOccurrences(results);
+        setOccurrences(data);
 
         lastQuery.current = { lat: latitude, lng: longitude };
 
-        if (results.length === 0) {
+        if (data.length === 0) {
           publish({ type: 'toast', message: 'Nenhuma ocorrência recente no momento.' });
         } else {
           publish({ type: 'toast', message: 'Ocorrências atualizadas com sucesso.' });
         }
-      } catch (error) {
+      } catch (e) {
         if (mySeq !== seqRef.current) return;
+
+        const err = e as ApiError;
+
+        if (isCanceledError(err)) return;
+
+        if (__DEV__)
+          console.warn('[occurrences] error', {
+            status: err.status,
+            code: err.code,
+            endpoint: err.endpoint,
+            details: err.details,
+          });
+
         publish({
           type: 'dialog',
           title: 'Não foi possível carregar as ocorrências',
@@ -242,6 +260,10 @@ export default function MapScreen({ navigation, route }: Props) {
     fetchOccurrences(userLocation.latitude, userLocation.longitude, currentRegion);
     didFetchOnMount.current = true;
   }, [mapReady, userLocation, currentRegion, fetchOccurrences]);
+
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
 
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;

@@ -1,4 +1,5 @@
 import { ProfileStackScreenProps } from '@navigation/tabs/ProfileStack';
+import * as Application from 'expo-application';
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Appbar, Divider, List, Text, useTheme } from 'react-native-paper';
@@ -50,7 +51,8 @@ export default function AboutScreen({ navigation }: Props) {
         </List.Section>
         <Divider style={styles.divider} />
         <Text variant="bodySmall" style={{ color: colors.outline }}>
-          Versão: 1.0.0 • Aviso legal: sem afiliação com SINESP ou Fogo Cruzado.
+          Versão: {Application.nativeApplicationVersion} • Aviso legal: sem afiliação com SINESP ou
+          Fogo Cruzado.
         </Text>
       </ScrollView>
     </View>

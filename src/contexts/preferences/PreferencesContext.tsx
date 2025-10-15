@@ -22,8 +22,8 @@ export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
         if (storedTheme === 'dark' || storedTheme === 'light') {
           setTheme(storedTheme as AppTheme);
         }
-      } catch (err) {
-        if (__DEV__) console.error('Erro ao carregar preferências:', err);
+      } catch (e) {
+        if (__DEV__) console.error('Erro ao carregar preferências:', e);
       }
     })();
   }, []);
@@ -34,8 +34,8 @@ export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
     try {
       await AsyncStorage.setItem('theme', next);
       return { ok: true };
-    } catch (err) {
-      if (__DEV__) console.error('Erro ao persistir tema:', err);
+    } catch (e) {
+      if (__DEV__) console.error('Erro ao persistir tema:', e);
 
       return {
         ok: false,
