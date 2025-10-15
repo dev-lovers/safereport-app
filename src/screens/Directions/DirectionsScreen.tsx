@@ -111,11 +111,13 @@ export default function DirectionsScreen({ navigation }: Props) {
 
   const renderRecent = ({ item }: { item: Place }) => (
     <List.Item
-      title={item.description}
-      description={item.address || (item.id === 'user-location' ? 'Seu Local' : undefined)}
       left={props => (
         <List.Icon {...props} icon="map-marker" color={colors.onSurfaceVariant ?? props.color} />
       )}
+      title={item.description}
+      description={item.address || (item.id === 'user-location' ? 'Seu Local' : undefined)}
+      descriptionNumberOfLines={10}
+      descriptionEllipsizeMode="tail"
       onPress={() => onPressRecent(item)}
       accessibilityLabel={`Usar ${item.description}`}
     />
@@ -276,6 +278,8 @@ export default function DirectionsScreen({ navigation }: Props) {
             <List.Item
               title="Nenhum recente"
               description="Endereços selecionados aparecerão aqui"
+              descriptionNumberOfLines={10}
+              descriptionEllipsizeMode="tail"
             />
           ) : (
             <List.Item title="Carregando recentes…" />

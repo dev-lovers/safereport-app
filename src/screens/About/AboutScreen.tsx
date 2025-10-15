@@ -32,20 +32,20 @@ export default function AboutScreen({ navigation }: Props) {
         <List.Section>
           <List.Subheader style={{ color: colors.primary }}>O que já faz</List.Subheader>
           <List.Item
-            title="Mapa com ocorrências"
             left={() => <List.Icon icon="map" color={colors.primary} />}
+            title="Mapa com ocorrências"
           />
           <List.Item
-            title="Geolocalização"
             left={() => <List.Icon icon="crosshairs-gps" color={colors.primary} />}
+            title="Geolocalização"
           />
           <List.Item
-            title="Denúncia via Delegacia Virtual (SINESP)"
             left={() => <List.Icon icon="shield-check-outline" color={colors.primary} />}
+            title="Denúncia via Delegacia Virtual (SINESP)"
           />
           <List.Item
-            title="Rotas com contexto de risco"
             left={() => <List.Icon icon="routes" color={colors.primary} />}
+            title="Rotas com contexto de risco"
           />
         </List.Section>
         <Divider style={styles.divider} />

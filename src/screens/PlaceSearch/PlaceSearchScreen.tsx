@@ -277,9 +277,11 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
       <Divider />
       {target === 'origin' && userLocation ? (
         <List.Item
+          left={props => <List.Icon {...props} icon="crosshairs-gps" color={colors.primary} />}
           title="Usar minha localização atual"
           description="Definir 'Seu Local' como origem"
-          left={props => <List.Icon {...props} icon="crosshairs-gps" color={colors.primary} />}
+          descriptionNumberOfLines={10}
+          descriptionEllipsizeMode="tail"
           onPress={onUseMyLocation}
         />
       ) : null}
@@ -291,8 +293,6 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
         )}
         renderItem={({ item, section }) => (
           <List.Item
-            title={item.description}
-            description={item.address}
             left={props => (
               <List.Icon
                 {...props}
@@ -300,6 +300,10 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
                 color={colors.onSurfaceVariant ?? props.color}
               />
             )}
+            title={item.description}
+            description={item.address}
+            descriptionNumberOfLines={10}
+            descriptionEllipsizeMode="tail"
             onPress={() => onSelect(item)}
           />
         )}
@@ -308,7 +312,13 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           !loading ? (
-            <List.Item title={emptyTitle} description={emptyDescription} style={styles.emptyItem} />
+            <List.Item
+              title={emptyTitle}
+              description={emptyDescription}
+              descriptionNumberOfLines={10}
+              descriptionEllipsizeMode="tail"
+              style={styles.emptyItem}
+            />
           ) : null
         }
       />

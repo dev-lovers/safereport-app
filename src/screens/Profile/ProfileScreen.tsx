@@ -61,8 +61,6 @@ export default function ProfileScreen({ navigation }: Props) {
               </List.Subheader>
 
               <List.Item
-                title="Nome"
-                description={user.name}
                 left={props => (
                   <List.Icon
                     {...props}
@@ -70,10 +68,12 @@ export default function ProfileScreen({ navigation }: Props) {
                     color={(colors as any).onSurfaceVariant ?? props.color}
                   />
                 )}
+                title="Nome"
+                description={user.name}
+                descriptionNumberOfLines={10}
+                descriptionEllipsizeMode="tail"
               />
               <List.Item
-                title="E-mail"
-                description={user.email}
                 left={props => (
                   <List.Icon
                     {...props}
@@ -81,6 +81,10 @@ export default function ProfileScreen({ navigation }: Props) {
                     color={(colors as any).onSurfaceVariant ?? props.color}
                   />
                 )}
+                title="E-mail"
+                description={user.email}
+                descriptionNumberOfLines={10}
+                descriptionEllipsizeMode="tail"
               />
             </View>
           </>

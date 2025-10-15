@@ -32,19 +32,25 @@ export default function PrivacyScreen({ navigation }: Props) {
         <List.Section>
           <List.Subheader style={{ color: colors.primary }}>Dados tratados no app</List.Subheader>
           <List.Item
+            left={() => <List.Icon icon="map-marker" color={colors.primary} />}
             title="Localização (com permissão)"
             description="Usada para centralizar o mapa/direções e persistida localmente."
-            left={() => <List.Icon icon="map-marker" color={colors.primary} />}
+            descriptionNumberOfLines={10}
+            descriptionEllipsizeMode="tail"
           />
           <List.Item
+            left={() => <List.Icon icon="history" color={colors.primary} />}
             title="Locais recentes"
             description="Salvos para agilizar buscas no app."
-            left={() => <List.Icon icon="history" color={colors.primary} />}
+            descriptionNumberOfLines={10}
+            descriptionEllipsizeMode="tail"
           />
           <List.Item
+            left={() => <List.Icon icon="cog-outline" color={colors.primary} />}
             title="Preferências e conta"
             description="Tema e notificações"
-            left={() => <List.Icon icon="cog-outline" color={colors.primary} />}
+            descriptionNumberOfLines={10}
+            descriptionEllipsizeMode="tail"
           />
         </List.Section>
         <Divider style={styles.divider} />
@@ -53,16 +59,16 @@ export default function PrivacyScreen({ navigation }: Props) {
             Dados enviados a serviços
           </List.Subheader>
           <List.Item
+            left={() => <List.Icon icon="cloud-outline" color={colors.primary} />}
             title="API SafeReport"
             description="Enviamos latitude/longitude aproximadas para buscar ocorrências (sem identificadores pessoais)."
-            left={() => <List.Icon icon="cloud-outline" color={colors.primary} />}
             descriptionNumberOfLines={10}
             descriptionEllipsizeMode="tail"
           />
           <List.Item
+            left={() => <List.Icon icon="shield-lock-outline" color={colors.primary} />}
             title="Delegacia Virtual (SINESP)"
             description="Denúncia feita diretamente no site oficial dentro do app. Não armazenamos o conteúdo do formulário."
-            left={() => <List.Icon icon="shield-lock-outline" color={colors.primary} />}
             descriptionNumberOfLines={10}
             descriptionEllipsizeMode="tail"
           />
@@ -71,12 +77,12 @@ export default function PrivacyScreen({ navigation }: Props) {
         <List.Section>
           <List.Subheader style={{ color: colors.primary }}>Permissões</List.Subheader>
           <List.Item
-            title="Localização"
             left={() => <List.Icon icon="crosshairs-gps" color={colors.primary} />}
+            title="Localização"
           />
           <List.Item
-            title="Notificações"
             left={() => <List.Icon icon="bell-outline" color={colors.primary} />}
+            title="Notificações"
           />
         </List.Section>
         <Text variant="bodySmall" style={{ color: colors.outline, marginTop: 8 }}>

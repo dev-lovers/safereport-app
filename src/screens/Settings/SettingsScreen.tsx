@@ -85,8 +85,6 @@ export default function SettingsScreen({ navigation }: Props) {
       </Appbar.Header>
       <View style={styles.content}>
         <List.Item
-          title="Tema escuro"
-          titleStyle={{ color: colors.onSurface }}
           left={props => (
             <List.Icon
               {...props}
@@ -94,6 +92,8 @@ export default function SettingsScreen({ navigation }: Props) {
               color={colors.onSurfaceVariant ?? props.color}
             />
           )}
+          title="Tema escuro"
+          titleStyle={{ color: colors.onSurface }}
           right={() => (
             <Switch
               disabled={togglingTheme}
@@ -106,8 +106,6 @@ export default function SettingsScreen({ navigation }: Props) {
           )}
         />
         <List.Item
-          title="Notificações"
-          titleStyle={{ color: colors.onSurface }}
           left={props => (
             <List.Icon
               {...props}
@@ -115,6 +113,8 @@ export default function SettingsScreen({ navigation }: Props) {
               color={colors.onSurfaceVariant ?? props.color}
             />
           )}
+          title="Notificações"
+          titleStyle={{ color: colors.onSurface }}
           right={() => (
             <Switch
               value={notificationsEnabled}
@@ -127,9 +127,6 @@ export default function SettingsScreen({ navigation }: Props) {
         />
         <Divider style={styles.divider} />
         <List.Item
-          title="Avaliação"
-          titleStyle={{ color: colors.onSurface }}
-          description="Compartilhe sua opinião"
           left={props => (
             <List.Icon
               {...props}
@@ -137,6 +134,11 @@ export default function SettingsScreen({ navigation }: Props) {
               color={colors.onSurfaceVariant ?? props.color}
             />
           )}
+          title="Avaliação"
+          titleStyle={{ color: colors.onSurface }}
+          description="Compartilhe sua opinião"
+          descriptionNumberOfLines={10}
+          descriptionEllipsizeMode="tail"
           right={props => (
             <List.Icon
               {...props}
@@ -147,8 +149,6 @@ export default function SettingsScreen({ navigation }: Props) {
           onPress={() => navigation.navigate('FeedbackScreen')}
         />
         <List.Item
-          title="Privacidade"
-          titleStyle={{ color: colors.onSurface }}
           left={props => (
             <List.Icon
               {...props}
@@ -156,6 +156,8 @@ export default function SettingsScreen({ navigation }: Props) {
               color={colors.onSurfaceVariant ?? props.color}
             />
           )}
+          title="Privacidade"
+          titleStyle={{ color: colors.onSurface }}
           right={props => (
             <List.Icon
               {...props}
@@ -166,8 +168,6 @@ export default function SettingsScreen({ navigation }: Props) {
           onPress={() => navigation.navigate('PrivacyScreen')}
         />
         <List.Item
-          title="Sobre o app"
-          titleStyle={{ color: colors.onSurface }}
           left={props => (
             <List.Icon
               {...props}
@@ -175,6 +175,8 @@ export default function SettingsScreen({ navigation }: Props) {
               color={colors.onSurfaceVariant ?? props.color}
             />
           )}
+          title="Sobre o app"
+          titleStyle={{ color: colors.onSurface }}
           right={props => (
             <List.Icon
               {...props}

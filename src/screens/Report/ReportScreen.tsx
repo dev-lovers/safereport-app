@@ -88,14 +88,18 @@ export default function ReportScreen({ navigation }: Props) {
               CAPTCHAs.
             </Text>
             <List.Item
+              left={props => <List.Icon {...props} icon="lock-check" color={colors.primary} />}
               title="Conexão segura"
               description="Validação de certificado HTTPS pelo navegador"
-              left={props => <List.Icon {...props} icon="lock-check" color={colors.primary} />}
+              descriptionNumberOfLines={10}
+              descriptionEllipsizeMode="tail"
             />
             <List.Item
+              left={props => <List.Icon {...props} icon="web" color={colors.primary} />}
               title="Compatibilidade total"
               description="Fluxos, autenticação e atualizações do próprio portal"
-              left={props => <List.Icon {...props} icon="web" color={colors.primary} />}
+              descriptionNumberOfLines={10}
+              descriptionEllipsizeMode="tail"
             />
           </Card.Content>
           <Card.Actions style={styles.actions}>
