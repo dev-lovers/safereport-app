@@ -82,8 +82,8 @@ Após gerar a pasta `android/` (**`npx expo prebuild --clean`**), aplique as mod
 
 ```groovy
 dependencies {
-  implementation platform('com.google.firebase:firebase-bom:33.15.0')
-  implementation 'com.google.firebase:firebase-analytics'
+  implementation(platform("com.google.firebase:firebase-bom:34.4.0"))
+  implementation("com.google.firebase:firebase-analytics")
 }
 ```
 
@@ -93,19 +93,6 @@ dependencies {
 apply plugin: 'com.google.gms.google-services'
 ```
 
-- **Garantir `signingConfigs.debug`**:
-
-```groovy
-signingConfigs {
-  debug {
-    storeFile file('debug.keystore')
-    storePassword 'android'
-    keyAlias 'androiddebugkey'
-    keyPassword 'android'
-  }
-}
-```
-
 ### 2) `android/build.gradle`
 
 Este arquivo não precisa de modificações **desde que** a versão do Google Services seja compatível (`4.4.x`).
@@ -113,7 +100,7 @@ Este arquivo não precisa de modificações **desde que** a versão do Google Se
 Se necessário, atualize:
 
 ```groovy
-classpath 'com.google.gms:google-services:4.4.2'
+classpath('com.google.gms:google-services:4.4.4')
 ```
 
 ### 3) `android/local.properties`
