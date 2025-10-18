@@ -2,14 +2,79 @@ import { usePublishEvent } from '@contexts';
 import { ProfileStackScreenProps } from '@navigation/tabs/ProfileStack';
 import { isCanceledError, submitReview, type ApiError } from '@services';
 import { ReviewRequest } from '@types';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
-import { Appbar, Button, Card, SegmentedButtons, TextInput, useTheme } from 'react-native-paper';
+import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import {
+  Appbar,
+  Button,
+  Card,
+  Text,
+  TextInput,
+  TouchableRipple,
+  useTheme,
+} from 'react-native-paper';
 
 type Props = ProfileStackScreenProps<'FeedbackScreen'>;
 
 type Rating = 1 | 2 | 3 | 4 | 5;
+
 const toRating = (v: string): Rating => parseInt(v, 10) as Rating;
+
+type RatingBarProps = {
+  value: string | null;
+  onChange: (v: string) => void;
+  options: Array<{ label: string; value: string }>;
+};
+
+function RatingBar({ value, onChange, options }: RatingBarProps) {
+  const { colors } = useTheme();
+
+  return (
+    <View
+      style={[
+        styles.ratingBar,
+        { borderColor: colors.outlineVariant ?? colors.outline, backgroundColor: colors.surface },
+      ]}
+    >
+      {options.map((opt, i) => {
+        const selected = value === opt.value;
+        return (
+          <Fragment key={opt.value}>
+            <TouchableRipple
+              accessibilityRole="button"
+              accessibilityLabel={`Nota ${opt.label}`}
+              onPress={() => onChange(opt.value)}
+              rippleColor={colors.primary}
+              style={[styles.ratingCell, selected && { backgroundColor: colors.primaryContainer }]}
+            >
+              <Text
+                variant="titleMedium"
+                style={[styles.ratingLabel, selected && { color: colors.onPrimaryContainer }]}
+              >
+                {opt.label}
+              </Text>
+            </TouchableRipple>
+            {i < options.length - 1 && (
+              <View
+                style={[
+                  styles.ratingDivider,
+                  { backgroundColor: colors.outlineVariant ?? colors.outline },
+                ]}
+              />
+            )}
+          </Fragment>
+        );
+      })}
+    </View>
+  );
+}
 
 export default function FeedbackScreen({ navigation }: Props) {
   const { colors } = useTheme();
@@ -20,7 +85,9 @@ export default function FeedbackScreen({ navigation }: Props) {
   const [portalRating, setPortalRating] = useState<string | null>(null);
   const [comment, setComment] = useState('');
   const [sending, setSending] = useState(false);
+  const [commentFocused, setCommentFocused] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
 
   const canSend = useMemo(
     () => !!mapRating && !!routesRating && !!portalRating,
@@ -56,13 +123,11 @@ export default function FeedbackScreen({ navigation }: Props) {
     try {
       abortRef.current?.abort();
       abortRef.current = new AbortController();
-
       setSending(true);
 
-      const res = await submitReview(payload, { signal: abortRef.current.signal });
+      await submitReview(payload, { signal: abortRef.current.signal });
 
       Keyboard.dismiss();
-
       publish({ type: 'toast', message: 'Obrigado pelo feedback!' });
 
       setMapRating(null);
@@ -71,7 +136,6 @@ export default function FeedbackScreen({ navigation }: Props) {
       setComment('');
     } catch (e) {
       const err = e as ApiError;
-
       if (isCanceledError(err)) return;
 
       if (__DEV__)
@@ -104,6 +168,19 @@ export default function FeedbackScreen({ navigation }: Props) {
     return () => abortRef.current?.abort();
   }, []);
 
+  const scrollToBottom = useCallback(() => {
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    });
+  }, []);
+
+  const handleCommentFocus = useCallback(() => {
+    setCommentFocused(true);
+    scrollToBottom();
+  }, [scrollToBottom]);
+
+  const handleCommentBlur = useCallback(() => setCommentFocused(false), []);
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Appbar.Header mode="center-aligned" style={{ backgroundColor: colors.primary }}>
@@ -117,121 +194,127 @@ export default function FeedbackScreen({ navigation }: Props) {
         />
         <Appbar.Content title="Avaliação" titleStyle={{ color: colors.onPrimary }} />
       </Appbar.Header>
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <Card mode="outlined" style={[styles.card, { backgroundColor: colors.surface }]}>
-          <Card.Title
-            title="Mapa de ocorrências"
-            subtitle="1 = ruim · 5 = ótimo"
-            titleVariant="titleMedium"
-            subtitleVariant="labelSmall"
-          />
-          <Card.Content style={styles.cardContent}>
-            <SegmentedButtons
-              value={mapRating ?? ''}
-              onValueChange={setMapRating}
-              buttons={options}
-              density="small"
-              style={styles.segmented}
-            />
-          </Card.Content>
-        </Card>
-        <Card mode="outlined" style={[styles.card, { backgroundColor: colors.surface }]}>
-          <Card.Title
-            title="Traçado de rotas"
-            subtitle="1 = ruim · 5 = ótimo"
-            titleVariant="titleMedium"
-            subtitleVariant="labelSmall"
-          />
-          <Card.Content style={styles.cardContent}>
-            <SegmentedButtons
-              value={routesRating ?? ''}
-              onValueChange={setRoutesRating}
-              buttons={options}
-              density="small"
-              style={styles.segmented}
-            />
-          </Card.Content>
-        </Card>
-        <Card mode="outlined" style={[styles.card, { backgroundColor: colors.surface }]}>
-          <Card.Title
-            title="Portal de denúncias"
-            subtitle="1 = ruim · 5 = ótimo"
-            titleVariant="titleMedium"
-            subtitleVariant="labelSmall"
-          />
-          <Card.Content style={styles.cardContent}>
-            <SegmentedButtons
-              value={portalRating ?? ''}
-              onValueChange={setPortalRating}
-              buttons={options}
-              density="small"
-              style={styles.segmented}
-            />
-          </Card.Content>
-        </Card>
-        <TextInput
-          label="Sugestões ou comentários (opcional)"
-          value={comment}
-          onChangeText={setComment}
-          multiline
-          numberOfLines={5}
-          mode="outlined"
-          maxLength={500}
-          submitBehavior="blurAndSubmit"
-          onSubmitEditing={() => {
-            if (canSend && !sending) handleSend();
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.select({ ios: 'padding', android: 'height' })}
+        keyboardVerticalOffset={Platform.select({ ios: 64, android: 0 }) as number}
+      >
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.select({ ios: 'interactive', android: 'on-drag' })}
+          onContentSizeChange={() => {
+            if (commentFocused) scrollToBottom();
           }}
-          left={<TextInput.Icon icon="comment-text-outline" />}
-          right={<TextInput.Affix text={`${comment.length}/500`} />}
-          style={[styles.textInput, { backgroundColor: colors.surface }]}
-          accessibilityLabel="Campo de comentários"
-          accessibilityHint="Digite sugestões ou comentários sobre sua experiência"
-        />
-        <View style={styles.buttonRow}>
-          <Button
+        >
+          <Card mode="elevated" style={styles.card}>
+            <Card.Title
+              title="Mapa de ocorrências"
+              subtitle="1 = ruim · 5 = ótimo"
+              titleVariant="titleMedium"
+              subtitleVariant="labelSmall"
+            />
+            <Card.Content style={styles.cardContent}>
+              <RatingBar value={mapRating} onChange={setMapRating} options={options} />
+            </Card.Content>
+          </Card>
+          <Card mode="elevated" style={styles.card}>
+            <Card.Title
+              title="Traçado de rotas"
+              subtitle="1 = ruim · 5 = ótimo"
+              titleVariant="titleMedium"
+              subtitleVariant="labelSmall"
+            />
+            <Card.Content style={styles.cardContent}>
+              <RatingBar value={routesRating} onChange={setRoutesRating} options={options} />
+            </Card.Content>
+          </Card>
+          <Card mode="elevated" style={styles.card}>
+            <Card.Title
+              title="Portal de denúncias"
+              subtitle="1 = ruim · 5 = ótimo"
+              titleVariant="titleMedium"
+              subtitleVariant="labelSmall"
+            />
+            <Card.Content style={styles.cardContent}>
+              <RatingBar value={portalRating} onChange={setPortalRating} options={options} />
+            </Card.Content>
+          </Card>
+          <TextInput
+            label="Sugestões ou comentários (opcional)"
+            value={comment}
+            onChangeText={setComment}
+            multiline
+            numberOfLines={5}
             mode="outlined"
-            icon="backup-restore"
-            onPress={handleReset}
-            disabled={!canReset}
-            accessibilityLabel="Limpar avaliação"
-            contentStyle={styles.buttonContent}
-            style={styles.buttonSecondary}
-          >
-            Limpar
-          </Button>
-          <Button
-            mode="contained"
-            icon="send"
-            onPress={handleSend}
-            disabled={!canSend || sending}
-            loading={sending}
-            accessibilityLabel="Enviar avaliação"
-            contentStyle={styles.buttonContent}
-            style={styles.buttonPrimary}
-            buttonColor={colors.primary}
-          >
-            Enviar
-          </Button>
-        </View>
-      </ScrollView>
+            maxLength={500}
+            submitBehavior="blurAndSubmit"
+            onSubmitEditing={() => {
+              if (canSend && !sending) handleSend();
+            }}
+            onFocus={handleCommentFocus}
+            onBlur={handleCommentBlur}
+            left={<TextInput.Icon icon="comment-text-outline" />}
+            right={<TextInput.Affix text={`${comment.length}/500`} />}
+            style={[styles.textInput, { backgroundColor: colors.surface }]}
+            accessibilityLabel="Campo de comentários"
+            accessibilityHint="Digite sugestões ou comentários sobre sua experiência"
+          />
+          <View style={styles.buttonRow}>
+            <Button
+              mode="outlined"
+              icon="backup-restore"
+              onPress={handleReset}
+              disabled={!canReset}
+              accessibilityLabel="Limpar avaliação"
+              contentStyle={styles.buttonContent}
+              style={styles.buttonSecondary}
+            >
+              Limpar
+            </Button>
+            <Button
+              mode="contained"
+              icon="send"
+              onPress={handleSend}
+              disabled={!canSend || sending}
+              loading={sending}
+              accessibilityLabel="Enviar avaliação"
+              contentStyle={styles.buttonContent}
+              style={styles.buttonPrimary}
+              buttonColor={colors.primary}
+            >
+              Enviar
+            </Button>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   container: { flex: 1 },
-  scrollContent: { paddingHorizontal: 16, paddingVertical: 20 },
+  scrollContent: { paddingHorizontal: 16, paddingVertical: 20, paddingBottom: 28, flexGrow: 1 },
   card: { marginBottom: 16 },
-  cardContent: {
-    paddingTop: 4,
-    alignItems: 'center',
-  },
-  segmented: {
+  cardContent: { paddingTop: 4, alignItems: 'stretch' },
+  ratingBar: {
     marginTop: 8,
-    marginHorizontal: 0,
-    borderRadius: 12,
-    alignSelf: 'center',
+    borderWidth: 1,
+    borderRadius: 14,
+    overflow: 'hidden',
+    flexDirection: 'row',
+    alignSelf: 'stretch',
   },
+  ratingCell: {
+    flex: 1,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ratingDivider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch' },
+  ratingLabel: { letterSpacing: 0.25 },
   textInput: { marginBottom: 16 },
   buttonRow: { flexDirection: 'row', alignItems: 'center' },
   buttonSecondary: { flex: 1, borderRadius: 12, marginRight: 12 },
