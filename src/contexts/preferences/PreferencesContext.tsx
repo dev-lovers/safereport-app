@@ -9,11 +9,15 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { Appearance } from 'react-native';
 
 const PreferencesContext = createContext<PreferencesContextData | null>(null);
 
 export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
-  const [theme, setTheme] = useState<AppTheme>('light');
+  const [theme, setTheme] = useState<AppTheme>(() =>
+    Appearance.getColorScheme() === 'dark' ? 'dark' : 'light',
+  );
+  const [followSystem, setFollowSystem] = useState(true);
 
   useEffect(() => {
     (async () => {
@@ -21,6 +25,7 @@ export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
         const storedTheme = await AsyncStorage.getItem('theme');
         if (storedTheme === 'dark' || storedTheme === 'light') {
           setTheme(storedTheme as AppTheme);
+          setFollowSystem(false);
         }
       } catch (e) {
         if (__DEV__) console.error('Erro ao carregar preferências:', e);
@@ -28,15 +33,28 @@ export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
     })();
   }, []);
 
+  useEffect(() => {
+    if (!followSystem) return;
+
+    const subscription = Appearance.addChangeListener(({ colorScheme }) => {
+      setTheme(colorScheme === 'dark' ? 'dark' : 'light');
+    });
+
+    return () => {
+      if (subscription?.remove) subscription.remove();
+    };
+  }, [followSystem]);
+
   const toggleTheme = useCallback(async (): Promise<Result<'PERSISTENCE'>> => {
     const next: AppTheme = theme === 'light' ? 'dark' : 'light';
     setTheme(next);
+
+    setFollowSystem(false);
     try {
       await AsyncStorage.setItem('theme', next);
       return { ok: true };
     } catch (e) {
       if (__DEV__) console.error('Erro ao persistir tema:', e);
-
       return {
         ok: false,
         code: 'PERSISTENCE',
@@ -49,6 +67,7 @@ export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
     () => ({ theme, toggleTheme }),
     [theme, toggleTheme],
   );
+
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 };
 
