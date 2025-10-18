@@ -138,6 +138,7 @@ export default function MapScreen({ navigation, route }: Props) {
 
         if (__DEV__)
           console.warn('[occurrences] error', {
+            message: err.message,
             status: err.status,
             code: err.code,
             endpoint: err.endpoint,
