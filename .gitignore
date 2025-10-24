@@ -28,6 +28,7 @@ ios/
 .DS_Store
 
 # 🔐 Chaves, certificados e provisionamento
+credentials.json
 *.jks
 *.p8
 *.p12

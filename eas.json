@@ -7,27 +7,25 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "env": {
-        "ENVIRONMENT": "development"
-      }
+      "credentialsSource": "local",
+      "android": { "buildType": "apk" },
+      "env": { "ENVIRONMENT": "development" },
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      },
-      "env": {
-        "ENVIRONMENT": "preview"
-      }
+      "credentialsSource": "local",
+      "android": { "buildType": "apk" },
+      "env": { "ENVIRONMENT": "preview" },
+      "channel": "preview",
+      "autoIncrement": false
     },
     "production": {
-      "autoIncrement": true,
-      "android": {
-        "buildType": "app-bundle"
-      },
-      "env": {
-        "ENVIRONMENT": "production"
-      }
+      "credentialsSource": "local",
+      "android": { "buildType": "app-bundle" },
+      "env": { "ENVIRONMENT": "production" },
+      "channel": "production",
+      "autoIncrement": true
     }
   },
   "submit": {
