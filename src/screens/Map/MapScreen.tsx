@@ -23,6 +23,9 @@ import {
 
 type Props = MapStackScreenProps<'MapScreen'>;
 
+const DEFAULT_DELTAS = { latitudeDelta: 0.08, longitudeDelta: 0.08 };
+const FIT_PADDING = { top: 100, right: 60, bottom: 220, left: 60 };
+
 export default function MapScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
   const { userLocation, permissionStatus, lastLocError, fetchUserLocation } = useAppContext();
@@ -43,12 +46,13 @@ export default function MapScreen({ navigation, route }: Props) {
   const didCenterOnce = useRef(false);
   const suppressDirty = useRef(false);
   const seqRef = useRef(0);
-  const lastQuery = useRef<{ lat: number; lng: number } | null>(null);
   const didFetchOnMount = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
+  const userLocRef = useRef(userLocation);
 
   const [occurrences, setOccurrences] = useState<Occurrence[]>([]);
-  const [markersLoading, setMarkersLoading] = useState(true);
+  const [markersLoading, setMarkersLoading] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [selectedOccurrence, setSelectedOccurrence] = useState<Occurrence | null>(null);
   const [currentRegion, setCurrentRegion] = useState<Region>({
@@ -76,93 +80,89 @@ export default function MapScreen({ navigation, route }: Props) {
     [],
   );
 
-  const region: Region = useMemo(
-    () => ({
-      latitude: userLocation?.latitude ?? fallbackRegion.latitude,
-      longitude: userLocation?.longitude ?? fallbackRegion.longitude,
-      latitudeDelta: 0.08,
-      longitudeDelta: 0.08,
-    }),
-    [userLocation, fallbackRegion.latitude, fallbackRegion.longitude],
-  );
+  const region: Region = useMemo(() => {
+    if (userLocation) {
+      return {
+        latitude: userLocation.latitude,
+        longitude: userLocation.longitude,
+        ...DEFAULT_DELTAS,
+      };
+    }
+    return fallbackRegion;
+  }, [userLocation?.latitude, userLocation?.longitude, fallbackRegion]);
 
   const initialRegion: Region = userLocation ? region : fallbackRegion;
 
-  const nearlyEqual = useCallback((a: number, b: number, eps = 1e-5) => Math.abs(a - b) < eps, []);
   const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
-  const fetchOccurrences = useCallback(
-    async (lat?: number, lng?: number, regionSnapshot?: Region) => {
-      const hasCenter = lat != null && lng != null;
-      if (!hasCenter && !userLocation) return;
+  useEffect(() => {
+    userLocRef.current = userLocation;
+  }, [userLocation]);
 
-      const latitude = hasCenter ? (lat as number) : (userLocation!.latitude as number);
-      const longitude = hasCenter ? (lng as number) : (userLocation!.longitude as number);
+  const fetchOccurrences = useCallback(async () => {
+    const loc = userLocRef.current;
+    if (!loc) return;
 
-      if (
-        lastQuery.current &&
-        nearlyEqual(lastQuery.current.lat, latitude) &&
-        nearlyEqual(lastQuery.current.lng, longitude)
-      ) {
-        publish({ type: 'toast', message: 'Últimas ocorrências já carregadas.' });
-        return;
-      }
+    const { latitude, longitude } = loc;
+    const isValid =
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      latitude >= -90 &&
+      latitude <= 90 &&
+      longitude >= -180 &&
+      longitude <= 180;
+    if (!isValid) {
+      if (__DEV__) console.warn('[occurrences] invalid coords', { latitude, longitude });
+      return;
+    }
 
-      const mySeq = ++seqRef.current;
-      setMarkersLoading(true);
+    const mySeq = ++seqRef.current;
+    setMarkersLoading(true);
 
-      abortRef.current?.abort();
-      abortRef.current = new AbortController();
+    abortRef.current?.abort();
+    abortRef.current = new AbortController();
 
-      try {
-        const data = await fetchOccurrencesApi(latitude, longitude, {
-          timeout: 20_000,
-          signal: abortRef.current.signal,
+    try {
+      const data = await fetchOccurrencesApi(latitude, longitude, {
+        timeout: 20_000,
+        signal: abortRef.current.signal,
+      });
+
+      if (!mountedRef.current || mySeq !== seqRef.current) return;
+      setOccurrences(data);
+
+      publish({
+        type: 'toast',
+        message:
+          data.length === 0
+            ? 'Nenhuma ocorrência recente no momento.'
+            : 'Ocorrências atualizadas com sucesso.',
+      });
+    } catch (e) {
+      if (!mountedRef.current || mySeq !== seqRef.current) return;
+
+      const err = e as ApiError;
+      if (isCanceledError(err)) return;
+
+      if (__DEV__)
+        console.warn('[occurrences] error', {
+          message: err.message,
+          status: err.status,
+          code: err.code,
+          endpoint: err.endpoint,
+          details: err.details,
         });
 
-        if (mySeq !== seqRef.current) return;
-        setOccurrences(data);
-
-        lastQuery.current = { lat: latitude, lng: longitude };
-
-        if (data.length === 0) {
-          publish({ type: 'toast', message: 'Nenhuma ocorrência recente no momento.' });
-        } else {
-          publish({ type: 'toast', message: 'Ocorrências atualizadas com sucesso.' });
-        }
-      } catch (e) {
-        if (mySeq !== seqRef.current) return;
-
-        const err = e as ApiError;
-
-        if (isCanceledError(err)) return;
-
-        if (__DEV__)
-          console.warn('[occurrences] error', {
-            message: err.message,
-            status: err.status,
-            code: err.code,
-            endpoint: err.endpoint,
-            details: err.details,
-          });
-
-        publish({
-          type: 'dialog',
-          title: 'Não foi possível carregar as ocorrências',
-          message: 'Verifique sua conexão e tente novamente.',
-          actions: [
-            {
-              label: 'Tentar novamente',
-              onPress: () => fetchOccurrences(latitude, longitude, regionSnapshot ?? currentRegion),
-            },
-          ],
-        });
-      } finally {
-        if (mySeq === seqRef.current) setMarkersLoading(false);
-      }
-    },
-    [currentRegion, publish, userLocation, nearlyEqual],
-  );
+      publish({
+        type: 'dialog',
+        title: 'Não foi possível carregar as ocorrências',
+        message: 'Algo deu errado. Por favor, tente novamente.',
+        actions: [{ label: 'Tentar novamente', onPress: fetchOccurrences }],
+      });
+    } finally {
+      if (mountedRef.current && mySeq === seqRef.current) setMarkersLoading(false);
+    }
+  }, [publish]);
 
   const coordsOf = useCallback(
     (p: Place): LatLng => ({ latitude: p.latitude, longitude: p.longitude }),
@@ -188,16 +188,41 @@ export default function MapScreen({ navigation, route }: Props) {
     if (!mapRef.current || !coords?.length) return;
     suppressDirty.current = true;
     mapRef.current.fitToCoordinates(coords, {
-      edgePadding: { top: 100, right: 60, bottom: 220, left: 60 },
+      edgePadding: FIT_PADDING,
       animated: true,
     });
   }, []);
 
-  const handleFetchOccurrences = useCallback(() => {
-    const center = currentCam ?? currentRegion;
+  const handleFetchOccurrences = useCallback(async () => {
+    if (permissionStatus === 'denied') {
+      publish({ type: 'toast', message: 'Permissão de localização negada.' });
+      return;
+    }
 
-    fetchOccurrences(center.latitude, center.longitude, center);
-  }, [currentCam, currentRegion, fetchOccurrences]);
+    if (!userLocRef.current) {
+      await fetchUserLocation();
+    }
+    const latest = userLocRef.current;
+    if (!latest) {
+      publish({ type: 'toast', message: 'Não foi possível obter sua localização.' });
+      return;
+    }
+
+    const nextRegion: Region = {
+      latitude: latest.latitude,
+      longitude: latest.longitude,
+      ...DEFAULT_DELTAS,
+    };
+
+    if (mapRef.current) {
+      suppressDirty.current = true;
+      mapRef.current.animateToRegion(nextRegion, 800);
+      setCurrentCam(nextRegion);
+      setCurrentRegion(nextRegion);
+    }
+
+    fetchOccurrences();
+  }, [permissionStatus, fetchUserLocation, fetchOccurrences, publish]);
 
   const handleZoom = useCallback(
     (step: 1 | -1) => {
@@ -259,24 +284,26 @@ export default function MapScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     if (!mapReady || !userLocation || didFetchOnMount.current) return;
-    fetchOccurrences(userLocation.latitude, userLocation.longitude, currentRegion);
+    fetchOccurrences();
     didFetchOnMount.current = true;
-  }, [mapReady, userLocation, currentRegion, fetchOccurrences]);
+  }, [mapReady, userLocation, fetchOccurrences]);
 
   useEffect(() => {
-    return () => abortRef.current?.abort();
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+    };
   }, []);
 
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;
     if (active) return;
 
-    const padding = { top: 100, right: 60, bottom: 220, left: 60 };
-
     if (origin && destination) {
       suppressDirty.current = true;
       mapRef.current.fitToCoordinates([coordsOf(origin), coordsOf(destination)], {
-        edgePadding: padding,
+        edgePadding: FIT_PADDING,
         animated: true,
       });
     } else if (origin || destination) {
@@ -290,9 +317,7 @@ export default function MapScreen({ navigation, route }: Props) {
   }, [mapReady, active, origin, destination, coordsOf]);
 
   useEffect(() => {
-    if (confirmStartParam && hasBothEnds) {
-      setShowConfirm(true);
-    }
+    if (confirmStartParam && hasBothEnds) setShowConfirm(true);
   }, [confirmStartParam, hasBothEnds]);
 
   useEffect(() => {
@@ -407,7 +432,7 @@ export default function MapScreen({ navigation, route }: Props) {
           )}
           {routePolyline}
         </MapView>
-        {markersLoading && (
+        {markersLoading && permissionStatus !== 'denied' && (
           <View pointerEvents="none" style={styles.occurrencesLoadingOverlay}>
             <Card
               mode="elevated"
@@ -461,10 +486,19 @@ export default function MapScreen({ navigation, route }: Props) {
                 disabled={permissionStatus === 'denied'}
                 onPress={async () => {
                   await fetchUserLocation();
-                  if (mapRef.current) {
-                    suppressDirty.current = true;
-                    mapRef.current.animateToRegion(region, 800);
-                  }
+                  const latest = userLocRef.current ?? userLocation;
+                  if (!latest || !mapRef.current) return;
+
+                  const nextRegion: Region = {
+                    latitude: latest.latitude,
+                    longitude: latest.longitude,
+                    ...DEFAULT_DELTAS,
+                  };
+
+                  suppressDirty.current = true;
+                  mapRef.current.animateToRegion(nextRegion, 800);
+                  setCurrentCam(nextRegion);
+                  setCurrentRegion(nextRegion);
                 }}
                 accessibilityLabel="Centralizar no meu local"
               />
@@ -473,6 +507,7 @@ export default function MapScreen({ navigation, route }: Props) {
                 icon="directions"
                 iconColor={colors.onPrimary}
                 containerColor={colors.primary}
+                disabled={permissionStatus === 'denied'}
                 onPress={() => navigation.navigate('DirectionsScreen')}
                 accessibilityLabel="Abrir rotas"
               />
@@ -481,7 +516,7 @@ export default function MapScreen({ navigation, route }: Props) {
                 icon="map-search"
                 iconColor={colors.onPrimary}
                 containerColor={colors.primary}
-                disabled={markersLoading}
+                disabled={markersLoading || !mapReady || permissionStatus === 'denied'}
                 onPress={handleFetchOccurrences}
                 accessibilityLabel="Atualizar ocorrências"
               />
