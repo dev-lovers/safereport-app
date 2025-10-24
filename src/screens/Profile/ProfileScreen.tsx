@@ -113,7 +113,8 @@ export default function ProfileScreen({ navigation }: Props) {
                 marginBottom: 24,
               }}
             >
-              Crie uma conta gratuita ou entre com uma conta existente para aproveitar todos os
+              No momento, esta funcionalidade ainda não está disponível. Em breve, será possível
+              criar uma conta gratuita ou acessar com uma conta existente para aproveitar todos os
               recursos.
             </Text>
             <Button

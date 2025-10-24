@@ -116,6 +116,7 @@ export default function MapScreen({ navigation, route }: Props) {
 
       try {
         const data = await fetchOccurrencesApi(latitude, longitude, {
+          timeout: 20_000,
           signal: abortRef.current.signal,
         });
 

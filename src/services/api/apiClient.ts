@@ -11,7 +11,7 @@ import type { AxiosRequestConfig } from 'axios';
 
 import { http, isCanceledError, toApiError, type ApiError } from './http';
 
-type ReqConfig = Pick<AxiosRequestConfig, 'signal' | 'params'>;
+type ReqConfig = Pick<AxiosRequestConfig, 'signal' | 'params' | 'timeout'>;
 
 async function get<T>(url: string, config?: ReqConfig): Promise<T> {
   try {
@@ -33,17 +33,29 @@ async function post<T, B = unknown>(url: string, body?: B, config?: ReqConfig): 
 
 const apiClient = {
   fetchOccurrences(
-    params: { latitude: number; longitude: number },
+    latitude: number,
+    longitude: number,
     config?: ReqConfig,
   ): Promise<OccurrenceListResponse> {
-    return post<OccurrenceListResponse>('/occurrences', params, config);
+    return get<OccurrenceListResponse>('/occurrences', {
+      ...config,
+      params: { ...(config?.params ?? {}), latitude, longitude },
+    });
   },
 
-  fetchOccurrencesHotspots(
-    params: { latitude: number; longitude: number },
+  /*fetchOccurrencesHotspots(
+    latitude: number,
+    longitude: number,
     config?: ReqConfig,
   ): Promise<OccurrenceListResponse> {
-    return post<OccurrenceListResponse>('/occurrences/hotspots', params, config);
+    return get<OccurrenceListResponse>('/occurrences/hotspots', {
+      ...config,
+      params: { ...(config?.params ?? {}), latitude, longitude },
+    });
+  },*/
+
+  fetchOccurrencesHotspots(config?: ReqConfig): Promise<OccurrenceListResponse> {
+    return get<OccurrenceListResponse>('/occurrences/hotspots', config);
   },
 
   fetchPlaceSuggestions(query: string, config?: ReqConfig): Promise<PlaceSuggestionsResponse> {
@@ -77,20 +89,25 @@ const apiClient = {
 };
 
 export async function fetchOccurrences(
-  lat: number,
-  lng: number,
+  latitude: number,
+  longitude: number,
   config?: ReqConfig,
 ): Promise<Occurrence[]> {
-  const res = await apiClient.fetchOccurrences({ latitude: lat, longitude: lng }, config);
+  const res = await apiClient.fetchOccurrences(latitude, longitude, config);
   return res.data;
 }
 
-export async function fetchOccurrencesHotspots(
-  lat: number,
-  lng: number,
+/*export async function fetchOccurrencesHotspots(
+  latitude: number,
+  longitude: number,
   config?: ReqConfig,
 ): Promise<Occurrence[]> {
-  const res = await apiClient.fetchOccurrencesHotspots({ latitude: lat, longitude: lng }, config);
+  const res = await apiClient.fetchOccurrencesHotspots(latitude, longitude, config);
+  return res.data;
+}*/
+
+export async function fetchOccurrencesHotspots(config?: ReqConfig): Promise<Occurrence[]> {
+  const res = await apiClient.fetchOccurrencesHotspots(config);
   return res.data;
 }
 

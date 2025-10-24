@@ -136,7 +136,14 @@ async function loadOccurrencesCorridor(
     const lat = origin.latitude + i * latStep;
     const lng = origin.longitude + i * lonStep;
 
-    calls.push(fetchOccurrencesHotspots(lat, lng, { signal }));
+    //calls.push(fetchOccurrencesHotspots(lat, lng, { signal }));
+
+    calls.push(
+      fetchOccurrencesHotspots({
+        timeout: 20_000,
+        signal,
+      }),
+    );
   }
 
   const batches = await Promise.allSettled(calls);
