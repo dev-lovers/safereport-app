@@ -114,7 +114,7 @@ sdk.dir=C:\\Users\\YOUR_USERNAME\\AppData\\Local\\Android\\Sdk
 Exemplo Linux (WSL):
 
 ```properties
-sdk.dir=/mnt/c/Users/YOUR_USERNAME/AppData/Local/Android/Sdk
+sdk.dir=/home/YOUR_USERNAME/Android/Sdk
 ```
 
 > Este arquivo **não deve ser versionado**.
