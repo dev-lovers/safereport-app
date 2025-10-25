@@ -7,12 +7,21 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "credentialsSource": "local",
+      "credentialsSource": "remote",
       "android": { "buildType": "apk" },
       "env": { "ENVIRONMENT": "development" },
-      "channel": "development"
+      "channel": "development",
+      "autoIncrement": false
     },
     "preview": {
+      "distribution": "internal",
+      "credentialsSource": "remote",
+      "android": { "buildType": "apk" },
+      "env": { "ENVIRONMENT": "preview" },
+      "channel": "preview",
+      "autoIncrement": false
+    },
+    "preview-local": {
       "distribution": "internal",
       "credentialsSource": "local",
       "android": { "buildType": "apk" },
@@ -21,7 +30,8 @@
       "autoIncrement": false
     },
     "production": {
-      "credentialsSource": "local",
+      "distribution": "store",
+      "credentialsSource": "remote",
       "android": { "buildType": "app-bundle" },
       "env": { "ENVIRONMENT": "production" },
       "channel": "production",
@@ -29,6 +39,10 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "android": {
+        "track": "internal"
+      }
+    }
   }
 }

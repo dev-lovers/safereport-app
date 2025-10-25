@@ -3,13 +3,14 @@
   "version": "1.0.0",
   "main": "index.ts",
   "scripts": {
+    "build:android:preview": "eas build -p android --profile preview",
+    "build:android:preview:local": "eas build -p android --profile preview-local --local",
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
     "prebuild": "expo prebuild --clean",
-    "android:credentials": "eas credentials -p android",
-    "build:android:preview": "eas build -p android --profile preview --local"
+    "android:credentials": "eas credentials -p android"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.1.2",
@@ -55,7 +56,8 @@
     "expo-web-browser": "~14.2.0",
     "expo-linking": "~7.1.7",
     "expo-clipboard": "~7.1.5",
-    "expo-application": "~6.1.5"
+    "expo-application": "~6.1.5",
+    "expo-updates": "~0.28.17"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

@@ -8,6 +8,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'SafeReport',
   slug: 'safereport-app',
   version: '1.0.0',
+  runtimeVersion: { policy: 'appVersion' },
+  updates: {
+    url: 'https://u.expo.dev/0689a068-dfea-44dc-a861-7900a8d0a5b6',
+  },
   description:
     'Aplicativo de denúncias anônimas e seguras com geolocalização e criptografia de ponta a ponta.',
   orientation: 'portrait',
