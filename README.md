@@ -161,41 +161,138 @@ Crie `credentials.json` na **raiz**:
 
 ### 2) EAS Local no **WSL2 (Ubuntu)**
 
-> Use uma pasta **nativa do WSL** (ex.: `~/dev/safereport-app`) para evitar problemas de IO/permissões.
+> Use uma pasta **nativa do WSL** (ex.: `/home/your-username/dev/safereport-app`) e rode todos os comandos **dentro do WSL**, não no PowerShell do Windows.
+> Evita problema de permissões, de caminho (`C:\...`) e de performance de IO.
+
+#### Passo 1. Pacotes básicos e Java 17
 
 ```bash
-# Pré-requisitos
+# Atualiza pacotes base e instala dependências essenciais
 sudo apt update
-sudo apt install -y wget unzip git curl openjdk-17-jdk
+sudo apt install -y wget unzip zip git curl openjdk-17-jdk
+```
 
-# Java 17
+Java 17 é o mínimo aceito pelas versões atuais do Gradle/Android Gradle Plugin usadas em projetos Expo/React Native recentes.
+Não use Java 8 / 11.
+
+#### Passo 2. Variáveis de ambiente e PATH
+
+Adicione as variáveis necessárias ao seu shell. (Supondo Bash. Se você usa Zsh, aplique no `~/.zshrc`.)
+
+```bash
 echo 'export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64' >> ~/.bashrc
 echo 'export ANDROID_HOME=$HOME/Android/Sdk' >> ~/.bashrc
-echo 'export PATH=$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$JAVA_HOME/bin' >> ~/.bashrc
-source ~/.bashrc
+echo 'export PATH=$JAVA_HOME/bin:$PATH' >> ~/.bashrc
+echo 'export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin' >> ~/.bashrc
+echo 'export PATH=$PATH:$ANDROID_HOME/platform-tools' >> ~/.bashrc
+echo 'export PATH=$PATH:$ANDROID_HOME/emulator' >> ~/.bashrc
 
-# Android SDK (command-line tools)
+source ~/.bashrc
+```
+
+Observações importantes:
+
+- `ANDROID_HOME` será onde o SDK Android vai morar dentro do WSL.
+- Incluímos `cmdline-tools/latest/bin` no `PATH` porque é lá que fica o `sdkmanager`.
+- Incluímos `platform-tools` e `emulator` porque depois teremos `adb`, etc.
+- Incluímos `JAVA_HOME/bin` para garantir que o Gradle enxergue o Java correto.
+
+#### Passo 3. Preparar diretório do Android SDK + command line tools
+
+Crie a pasta base do SDK e baixe as command line tools oficiais (ferramentas de linha de comando do Android, que incluem `sdkmanager`).
+O número da versão muda ao longo do tempo; mantenha a mesma estrutura.
+
+```bash
+# Criar diretórios
 mkdir -p $ANDROID_HOME/cmdline-tools
 cd $ANDROID_HOME/cmdline-tools
-wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdtools.zip
+
+# Baixar as command line tools (substitua pela versão atual se diferente)
+wget https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip -O cmdtools.zip
+
+# Extrair
 unzip cmdtools.zip
+rm cmdtools.zip
+```
+
+Após extrair, normalmente é criada uma pasta chamada `cmdline-tools` dentro do diretório atual.
+O Gradle e o próprio `sdkmanager` esperam o layout `$ANDROID_HOME/cmdline-tools/latest`, então reorganizamos:
+
+```bash
 mv cmdline-tools latest
+```
 
+Depois desse passo você deve ter:
+`$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager`
+
+Como já atualizamos o PATH no Passo 2, `sdkmanager` já deve estar acessível diretamente no terminal.
+
+Valide:
+
+```bash
+sdkmanager --version
+```
+
+Se ele imprimir a versão, está correto.
+
+#### Passo 4. Instalar pacotes do Android SDK necessários ao build
+
+```bash
+sdkmanager --install \
+  "platform-tools" \
+  "platforms;android-35" \
+  "build-tools;35.0.0" \
+  "cmdline-tools;latest"
+```
+
+Função de cada item:
+
+- `platform-tools`: traz `adb` e utilitários essenciais.
+- `platforms;android-35`: instala a API level 35 (compileSdkVersion 35).
+- `build-tools;35.0.0`: traz `aapt2`, `zipalign`, `apksigner`, etc., usados pelo Gradle.
+- `cmdline-tools;latest`: garante que você tem a versão mais recente registrada no SDK, não só a que veio no zip.
+
+Se o seu Gradle futuramente exigir outra versão (por exemplo `build-tools;34.0.0` ou `platforms;android-34`), você pode instalar adicionalmente sem remover nada.
+
+#### Passo 5. Aceitar licenças do Android SDK
+
+Sem isso, o build falha.
+
+```bash
 yes | sdkmanager --licenses
-sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+```
 
-# Node + EAS CLI
+#### Passo 6. Node.js 20 e EAS CLI
+
+```bash
+# Adiciona repositório NodeSource para Node 20.x
 curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs
-npm i -g eas-cli
 
-# No projeto (dentro do WSL)
+# Instala Node.js + npm
+sudo apt install -y nodejs
+
+# Instala o EAS CLI global
+npm i -g eas-cli
+```
+
+#### Passo 7. Rodando o build local
+
+Entre no diretório do seu projeto (que deve estar localizado em uma pasta Linux, não montada de `C:\`):
+
+```bash
 cd ~/dev/safereport-app
+
+# Instalar dependências exatamente como estão no package-lock.json
 npm ci
-eas credentials -p android   # conferir credenciais
-eas build -p android --profile preview --local   # APK
-# ou
-eas build -p android --profile production --local # AAB
+
+# (Opcional) conferir credenciais Android
+eas credentials -p android
+
+# Gerar APK (ex.: profile "preview")
+eas build -p android --profile preview --local
+
+# Gerar AAB (ex.: profile "production")
+eas build -p android --profile production --local
 ```
 
 ## 🚀 Como executar <a id="como-executar"></a>
