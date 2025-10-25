@@ -30,6 +30,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     entitlements: {
       'com.apple.developer.networking.wifi-info': true,
     },
+    bundleIdentifier: 'com.devlovers.team.safereportapp',
   },
   android: {
     ...config.android,

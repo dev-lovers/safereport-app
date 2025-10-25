@@ -103,10 +103,18 @@ classpath('com.google.gms:google-services:4.4.4')
 
 ### 3) `android/local.properties`
 
-Arquivo **obrigatório para builds locais**. Crie-o na raiz de `android/` (exemplo Windows):
+Arquivo **obrigatório para builds locais**. Crie-o na raiz de `android/`:
+
+Exemplo Windows:
 
 ```properties
-sdk.dir=C:\\Users\\SEU_USUARIO\\AppData\\Local\\Android\\Sdk
+sdk.dir=C:\\Users\\YOUR_USERNAME\\AppData\\Local\\Android\\Sdk
+```
+
+Exemplo Linux (WSL):
+
+```properties
+sdk.dir=/mnt/c/Users/YOUR_USERNAME/AppData/Local/Android/Sdk
 ```
 
 > Este arquivo **não deve ser versionado**.
