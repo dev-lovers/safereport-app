@@ -20,7 +20,7 @@ export default function AboutScreen({ navigation }: Props) {
             })
           }
         />
-        <Appbar.Content title="Sobre o app" titleStyle={{ color: colors.onPrimary }} />
+        <Appbar.Content title="Sobre o App" titleStyle={{ color: colors.onPrimary }} />
       </Appbar.Header>
       <ScrollView contentContainerStyle={styles.content}>
         <Text variant="titleMedium" style={{ color: colors.onBackground, marginBottom: 12 }}>

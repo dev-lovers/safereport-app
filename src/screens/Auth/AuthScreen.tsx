@@ -51,7 +51,7 @@ export default function AuthScreen({ navigation }: Props) {
       <Appbar.Header mode="center-aligned" style={{ backgroundColor: colors.primary }}>
         <Appbar.BackAction onPress={() => navigation.goBack()} color={colors.onPrimary} />
         <Appbar.Content
-          title={isLogin ? 'Bem-vindo' : 'Crie sua conta'}
+          title={isLogin ? 'Bem-vindo' : 'Crie sua Conta'}
           titleStyle={{ textAlign: 'center', color: colors.onPrimary }}
         />
       </Appbar.Header>
