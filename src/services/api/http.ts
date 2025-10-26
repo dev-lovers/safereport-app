@@ -12,7 +12,7 @@ export type ApiError = Error & {
 
 export const http: AxiosInstance = axios.create({
   baseURL: API_URL,
-  timeout: 10_000,
+  timeout: 15000,
 });
 
 export function toApiError(err: unknown): ApiError {

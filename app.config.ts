@@ -11,6 +11,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   runtimeVersion: { policy: 'appVersion' },
   updates: {
     url: 'https://u.expo.dev/0689a068-dfea-44dc-a861-7900a8d0a5b6',
+    fallbackToCacheTimeout: 0,
   },
   description:
     'Aplicativo de denúncias anônimas e seguras com geolocalização e criptografia de ponta a ponta.',
@@ -22,9 +23,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     image: './assets/icons/splash-icon.png',
     resizeMode: 'contain',
     backgroundColor: '#FFFFFF',
-  },
-  updates: {
-    fallbackToCacheTimeout: 0,
   },
   assetBundlePatterns: ['**/*'],
   newArchEnabled: true,
@@ -144,7 +142,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     eas: {
       projectId: '0689a068-dfea-44dc-a861-7900a8d0a5b6',
     },
-    EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
-    EXPO_PUBLIC_GOOGLE_MAPS_API_KEY: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
+    CROSSFIRE_API_PASSWORD: process.env.CROSSFIRE_API_PASSWORD,
   },
 });

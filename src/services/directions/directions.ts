@@ -140,7 +140,7 @@ async function loadOccurrencesCorridor(
 
     calls.push(
       fetchOccurrencesHotspots({
-        timeout: 20_000,
+        timeout: 20000,
         signal,
       }),
     );
