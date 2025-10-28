@@ -3,7 +3,7 @@ import { useAppContext, useDirectionsContext, usePublishEvent } from '@contexts'
 import { useRouteDeviation, useRouteFlow } from '@hooks';
 import { MapStackScreenProps } from '@navigation/tabs/MapStack';
 import { useFocusEffect } from '@react-navigation/native';
-import { fetchOccurrences as fetchOccurrencesApi, isCanceledError, type ApiError } from '@services';
+import { getOccurrencesData, isCanceledError, type ApiError } from '@services';
 import { Occurrence, Place } from '@types';
 import * as Device from 'expo-device';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -123,7 +123,7 @@ export default function MapScreen({ navigation, route }: Props) {
     abortRef.current = new AbortController();
 
     try {
-      const data = await fetchOccurrencesApi(latitude, longitude, {
+      const data = await getOccurrencesData(latitude, longitude, {
         timeout: 20000,
         signal: abortRef.current.signal,
       });

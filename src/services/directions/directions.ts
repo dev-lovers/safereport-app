@@ -124,22 +124,22 @@ async function loadOccurrencesCorridor(
   points = 5,
   signal?: AbortSignal,
 ): Promise<Occurrence[]> {
-  const { fetchOccurrencesHotspots } = await import('@services');
+  const { getOccurrencesHotspotsData } = await import('@services');
 
   const res: Record<string, Occurrence> = {};
 
-  const latStep = (destination.latitude - origin.latitude) / (points + 1);
-  const lonStep = (destination.longitude - origin.longitude) / (points + 1);
+  //const latStep = (destination.latitude - origin.latitude) / (points + 1);
+  //const lonStep = (destination.longitude - origin.longitude) / (points + 1);
 
   const calls: Promise<Occurrence[]>[] = [];
   for (let i = 0; i <= points + 1; i++) {
-    const lat = origin.latitude + i * latStep;
-    const lng = origin.longitude + i * lonStep;
+    //const lat = origin.latitude + i * latStep;
+    //const lng = origin.longitude + i * lonStep;
 
-    //calls.push(fetchOccurrencesHotspots(lat, lng, { signal }));
+    //calls.push(getOccurrencesHotspotsData(lat, lng, { signal }));
 
     calls.push(
-      fetchOccurrencesHotspots({
+      getOccurrencesHotspotsData({
         timeout: 20000,
         signal,
       }),

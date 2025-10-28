@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { isCanceledError, reverseGeocodeCoordinates, type ApiError } from '@services';
+import { getReverseGeocodeData, isCanceledError, type ApiError } from '@services';
 import { Place, PlacesContextData, type Result } from '@types';
 import React, {
   createContext,
@@ -104,7 +104,7 @@ export const PlacesProvider = ({ children }: { children: ReactNode }) => {
       abortRef.current = new AbortController();
 
       try {
-        const p = await reverseGeocodeCoordinates(userLocation.latitude, userLocation.longitude, {
+        const p = await getReverseGeocodeData(userLocation.latitude, userLocation.longitude, {
           signal: abortRef.current.signal,
         });
 

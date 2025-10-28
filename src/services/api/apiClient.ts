@@ -32,7 +32,7 @@ async function post<T, B = unknown>(url: string, body?: B, config?: ReqConfig): 
 }
 
 const apiClient = {
-  fetchOccurrences(
+  fetchOccurrencesFromApi(
     latitude: number,
     longitude: number,
     config?: ReqConfig,
@@ -43,7 +43,7 @@ const apiClient = {
     });
   },
 
-  /*fetchOccurrencesHotspots(
+  /*fetchOccurrencesHotspotsFromApi(
     latitude: number,
     longitude: number,
     config?: ReqConfig,
@@ -54,25 +54,28 @@ const apiClient = {
     });
   },*/
 
-  fetchOccurrencesHotspots(config?: ReqConfig): Promise<OccurrenceListResponse> {
+  fetchOccurrencesHotspotsFromApi(config?: ReqConfig): Promise<OccurrenceListResponse> {
     return get<OccurrenceListResponse>('/occurrences/hotspots', config);
   },
 
-  fetchPlaceSuggestions(query: string, config?: ReqConfig): Promise<PlaceSuggestionsResponse> {
+  fetchPlaceSuggestionsFromApi(
+    query: string,
+    config?: ReqConfig,
+  ): Promise<PlaceSuggestionsResponse> {
     return get<PlaceSuggestionsResponse>('/suggestions', {
       ...config,
       params: { ...(config?.params ?? {}), query },
     });
   },
 
-  geocodePlace(address: string, config?: ReqConfig): Promise<GeocodeResult> {
+  fetchGeocodeFromApi(address: string, config?: ReqConfig): Promise<GeocodeResult> {
     return get<GeocodeResult>('/geocoding', {
       ...config,
       params: { ...(config?.params ?? {}), address },
     });
   },
 
-  reverseGeocodeCoordinates(
+  fetchReverseGeocodeFromApi(
     latitude: number,
     longitude: number,
     config?: ReqConfig,
@@ -83,55 +86,63 @@ const apiClient = {
     });
   },
 
-  createReview(payload: ReviewRequest, config?: ReqConfig): Promise<ReviewResponse> {
+  submitReviewToApi(payload: ReviewRequest, config?: ReqConfig): Promise<ReviewResponse> {
     return post<ReviewResponse, ReviewRequest>('/reviews', payload, config);
   },
 };
 
-export async function fetchOccurrences(
+export async function getOccurrencesData(
   latitude: number,
   longitude: number,
   config?: ReqConfig,
 ): Promise<Occurrence[]> {
-  const res = await apiClient.fetchOccurrences(latitude, longitude, config);
+  const res = await apiClient.fetchOccurrencesFromApi(latitude, longitude, config);
   return res.data;
 }
 
-/*export async function fetchOccurrencesHotspots(
+/*export async function getOccurrencesHotspotsData(
   latitude: number,
   longitude: number,
   config?: ReqConfig,
 ): Promise<Occurrence[]> {
-  const res = await apiClient.fetchOccurrencesHotspots(latitude, longitude, config);
+  const res = await apiClient.fetchOccurrencesHotspotsFromApi(latitude, longitude, config);
   return res.data;
 }*/
 
-export async function fetchOccurrencesHotspots(config?: ReqConfig): Promise<Occurrence[]> {
-  const res = await apiClient.fetchOccurrencesHotspots(config);
+export async function getOccurrencesHotspotsData(
+  config?: ReqConfig,
+): Promise<Occurrence[]> {
+  const res = await apiClient.fetchOccurrencesHotspotsFromApi(config);
   return res.data;
 }
 
-export function fetchPlaceSuggestions(
+export function getPlaceSuggestionsData(
   input: string,
   config?: ReqConfig,
 ): Promise<PlaceSuggestionsResponse> {
-  return apiClient.fetchPlaceSuggestions(input, config);
+  return apiClient.fetchPlaceSuggestionsFromApi(input, config);
 }
 
-export function geocodePlace(address: string, config?: ReqConfig): Promise<GeocodeResult> {
-  return apiClient.geocodePlace(address, config);
+export function getGeocodeData(
+  address: string,
+  config?: ReqConfig,
+): Promise<GeocodeResult> {
+  return apiClient.fetchGeocodeFromApi(address, config);
 }
 
-export function reverseGeocodeCoordinates(
+export function getReverseGeocodeData(
   latitude: number,
   longitude: number,
   config?: ReqConfig,
 ): Promise<ReverseGeocodeResult> {
-  return apiClient.reverseGeocodeCoordinates(latitude, longitude, config);
+  return apiClient.fetchReverseGeocodeFromApi(latitude, longitude, config);
 }
 
-export function submitReview(payload: ReviewRequest, config?: ReqConfig): Promise<ReviewResponse> {
-  return apiClient.createReview(payload, config);
+export function submitReview(
+  payload: ReviewRequest,
+  config?: ReqConfig,
+): Promise<ReviewResponse> {
+  return apiClient.submitReviewToApi(payload, config);
 }
 
 export { isCanceledError };

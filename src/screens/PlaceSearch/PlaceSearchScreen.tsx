@@ -1,10 +1,10 @@
 import { useAppContext, useDirectionsContext, usePlacesContext } from '@contexts';
 import { MapStackScreenProps } from '@navigation/tabs/MapStack';
 import {
-  fetchPlaceSuggestions,
-  geocodePlace,
+  getGeocodeData,
+  getPlaceSuggestionsData,
+  getReverseGeocodeData,
   isCanceledError,
-  reverseGeocodeCoordinates,
   type ApiError,
 } from '@services';
 import { Place, type TravelMode } from '@types';
@@ -89,7 +89,7 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
 
       lastSearchQ.current = q;
 
-      const place = await geocodePlace(q, { signal: abortSearchRef.current.signal });
+      const place = await getGeocodeData(q, { signal: abortSearchRef.current.signal });
 
       if (lastSearchQ.current !== q) return;
 
@@ -129,7 +129,7 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
 
         lastSuggestQ.current = q;
 
-        const placeSuggestions = await fetchPlaceSuggestions(q, {
+        const placeSuggestions = await getPlaceSuggestionsData(q, {
           signal: abortSuggestRef.current.signal,
         });
 
@@ -220,7 +220,7 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
       abortReverseRef.current?.abort();
       abortReverseRef.current = new AbortController();
 
-      const rg = await reverseGeocodeCoordinates(userLocation.latitude, userLocation.longitude, {
+      const rg = await getReverseGeocodeData(userLocation.latitude, userLocation.longitude, {
         signal: abortReverseRef.current.signal,
       });
 
