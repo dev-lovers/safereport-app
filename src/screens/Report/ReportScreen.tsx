@@ -11,16 +11,15 @@ type Props = ReportStackScreenProps<'ReportScreen'>;
 
 export default function ReportScreen({ navigation }: Props) {
   const { colors } = useTheme();
-
   const publish = usePublishEvent();
 
-  const reportUrl = 'https://delegaciavirtual.sinesp.gov.br/portal/home';
+  const REPORT_PORTAL_BASE_URL = process.env.EXPO_PUBLIC_OFFICIAL_REPORT_PORTAL_URL;
 
   const [showBanner, setShowBanner] = useState(true);
 
   const openPortal = useCallback(async () => {
     try {
-      const result = await WebBrowser.openBrowserAsync(reportUrl, {
+      const result = await WebBrowser.openBrowserAsync(REPORT_PORTAL_BASE_URL, {
         enableBarCollapsing: true,
         showTitle: true,
         toolbarColor: colors.primary,
@@ -28,21 +27,21 @@ export default function ReportScreen({ navigation }: Props) {
       });
 
       if (result.type === 'cancel' || result.type === 'dismiss') {
-        await Linking.openURL(reportUrl);
+        await Linking.openURL(REPORT_PORTAL_BASE_URL);
       }
     } catch {
-      await Linking.openURL(reportUrl);
+      await Linking.openURL(REPORT_PORTAL_BASE_URL);
     }
-  }, [reportUrl, colors.primary]);
+  }, [REPORT_PORTAL_BASE_URL, colors.primary]);
 
   const shareLink = useCallback(async () => {
-    await Share.share({ message: reportUrl });
-  }, [reportUrl]);
+    await Share.share({ message: REPORT_PORTAL_BASE_URL });
+  }, [REPORT_PORTAL_BASE_URL]);
 
   const copyLink = useCallback(async () => {
-    await Clipboard.setStringAsync(reportUrl);
+    await Clipboard.setStringAsync(REPORT_PORTAL_BASE_URL);
     publish({ type: 'toast', message: 'Link copiado para a área de transferência' });
-  }, [reportUrl, publish]);
+  }, [REPORT_PORTAL_BASE_URL, publish]);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

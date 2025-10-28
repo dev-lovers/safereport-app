@@ -83,7 +83,7 @@ export const DirectionsProvider: React.FC<React.PropsWithChildren> = ({ children
           destination,
           travelMode: travelMode ?? 'car',
           signal: controller.signal,
-          // Opcional: poderíamos passar ocorrências aqui se você já as tiver na memória
+          // Opcional: pode-se passar ocorrências aqui se já estiver na memória
           // occurrences,
           risk: {
             enabled: true,

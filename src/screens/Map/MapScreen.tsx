@@ -127,11 +127,9 @@ export default function MapScreen({ navigation, route }: Props) {
         timeout: 20000,
         signal: abortRef.current.signal,
       });
-      //const resp = await fetchOccurrencesApi(latitude, longitude);
 
       if (!mountedRef.current || mySeq !== seqRef.current) return;
       setOccurrences(data);
-      //setOccurrences(resp.data);
 
       publish({
         type: 'toast',
@@ -140,13 +138,6 @@ export default function MapScreen({ navigation, route }: Props) {
             ? 'Nenhuma ocorrência recente no momento.'
             : 'Ocorrências atualizadas com sucesso.',
       });
-      /*publish({
-        type: 'toast',
-        message:
-          resp.data.length === 0
-            ? 'Nenhuma ocorrência recente no momento.'
-            : 'Ocorrências atualizadas com sucesso.',
-      });*/
     } catch (e) {
       if (!mountedRef.current || mySeq !== seqRef.current) return;
 

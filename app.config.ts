@@ -143,5 +143,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       projectId: '0689a068-dfea-44dc-a861-7900a8d0a5b6',
     },
     EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
+    EXPO_PUBLIC_OFFICIAL_REPORT_PORTAL_URL: process.env.EXPO_PUBLIC_OFFICIAL_REPORT_PORTAL_URL,
   },
 });
