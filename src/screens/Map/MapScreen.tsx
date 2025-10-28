@@ -123,30 +123,30 @@ export default function MapScreen({ navigation, route }: Props) {
     abortRef.current = new AbortController();
 
     try {
-      /*const data = await fetchOccurrencesApi(latitude, longitude, {
+      const data = await fetchOccurrencesApi(latitude, longitude, {
         timeout: 20000,
         signal: abortRef.current.signal,
-      });*/
-      const resp = await fetchOccurrencesApi(latitude, longitude);
+      });
+      //const resp = await fetchOccurrencesApi(latitude, longitude);
 
       if (!mountedRef.current || mySeq !== seqRef.current) return;
-      //setOccurrences(data);
-      setOccurrences(resp.data);
+      setOccurrences(data);
+      //setOccurrences(resp.data);
 
-      /*publish({
+      publish({
         type: 'toast',
         message:
           data.length === 0
             ? 'Nenhuma ocorrência recente no momento.'
             : 'Ocorrências atualizadas com sucesso.',
-      });*/
-      publish({
+      });
+      /*publish({
         type: 'toast',
         message:
           resp.data.length === 0
             ? 'Nenhuma ocorrência recente no momento.'
             : 'Ocorrências atualizadas com sucesso.',
-      });
+      });*/
     } catch (e) {
       if (!mountedRef.current || mySeq !== seqRef.current) return;
 

@@ -142,6 +142,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     eas: {
       projectId: '0689a068-dfea-44dc-a861-7900a8d0a5b6',
     },
-    CROSSFIRE_API_PASSWORD: process.env.CROSSFIRE_API_PASSWORD,
+    EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
   },
 });

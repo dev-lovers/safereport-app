@@ -88,14 +88,14 @@ const apiClient = {
   },
 };
 
-/*export async function fetchOccurrences(
+export async function fetchOccurrences(
   latitude: number,
   longitude: number,
   config?: ReqConfig,
 ): Promise<Occurrence[]> {
   const res = await apiClient.fetchOccurrences(latitude, longitude, config);
   return res.data;
-}*/
+}
 
 /*export async function fetchOccurrencesHotspots(
   latitude: number,
