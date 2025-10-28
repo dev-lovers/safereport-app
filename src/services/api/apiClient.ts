@@ -109,9 +109,7 @@ export async function getOccurrencesData(
   return res.data;
 }*/
 
-export async function getOccurrencesHotspotsData(
-  config?: ReqConfig,
-): Promise<Occurrence[]> {
+export async function getOccurrencesHotspotsData(config?: ReqConfig): Promise<Occurrence[]> {
   const res = await apiClient.fetchOccurrencesHotspotsFromApi(config);
   return res.data;
 }
@@ -123,10 +121,7 @@ export function getPlaceSuggestionsData(
   return apiClient.fetchPlaceSuggestionsFromApi(input, config);
 }
 
-export function getGeocodeData(
-  address: string,
-  config?: ReqConfig,
-): Promise<GeocodeResult> {
+export function getGeocodeData(address: string, config?: ReqConfig): Promise<GeocodeResult> {
   return apiClient.fetchGeocodeFromApi(address, config);
 }
 
@@ -138,10 +133,7 @@ export function getReverseGeocodeData(
   return apiClient.fetchReverseGeocodeFromApi(latitude, longitude, config);
 }
 
-export function submitReview(
-  payload: ReviewRequest,
-  config?: ReqConfig,
-): Promise<ReviewResponse> {
+export function submitReview(payload: ReviewRequest, config?: ReqConfig): Promise<ReviewResponse> {
   return apiClient.submitReviewToApi(payload, config);
 }
 

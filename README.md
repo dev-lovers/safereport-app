@@ -311,7 +311,6 @@ eas build -p android --profile production --local
    ```
 
 3. **Criar arquivos de configuração sensíveis (não versionados)**
-
    - `.env.local` → [Variáveis de ambiente](#env)
    - `credentials.json` / `keys/*.jks` → [Build local](#build-local)
    - `android/local.properties` → [Configuração manual](#android-config)

@@ -128,11 +128,12 @@ export default function DirectionsScreen({ navigation }: Props) {
       const chooseTarget: 'origin' | 'destination' = !selectedDestination
         ? 'destination'
         : !selectedOrigin
-        ? 'origin'
-        : 'destination';
+          ? 'origin'
+          : 'destination';
 
-      const nextOrigin = chooseTarget === 'origin' ? place : selectedOrigin ?? null;
-      const nextDestination = chooseTarget === 'destination' ? place : selectedDestination ?? null;
+      const nextOrigin = chooseTarget === 'origin' ? place : (selectedOrigin ?? null);
+      const nextDestination =
+        chooseTarget === 'destination' ? place : (selectedDestination ?? null);
 
       setOrigin(nextOrigin);
       setDestination(nextDestination);

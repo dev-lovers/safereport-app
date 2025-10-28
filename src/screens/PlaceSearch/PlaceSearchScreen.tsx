@@ -176,7 +176,7 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
       } else {
         patch.destination = place;
         const originWhenUserLoc = carry?.useUserLocationAsOrigin
-          ? carry?.otherPlace ?? userLocPlace
+          ? (carry?.otherPlace ?? userLocPlace)
           : carry?.otherPlace;
         if (originWhenUserLoc) patch.origin = originWhenUserLoc;
       }
