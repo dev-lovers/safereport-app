@@ -7,7 +7,6 @@ export type ApiError = Error & {
   code?: string;
   endpoint?: string;
   details?: unknown;
-  isCanceled: boolean;
 };
 
 export const http: AxiosInstance = axios.create({
@@ -29,9 +28,10 @@ export function toApiError(err: unknown): ApiError {
   e.code = ax.code;
   e.endpoint = ax.config?.url;
   e.details = ax.response?.data;
-  e.isCanceled = ax.code === 'ERR_CANCELED' || axios.isCancel(err);
 
-  if (err instanceof Error && err.stack) e.stack = err.stack;
+  if (err instanceof Error && err.stack) {
+    e.stack = err.stack;
+  }
 
   return e;
 }
@@ -40,7 +40,3 @@ http.interceptors.response.use(
   res => res,
   err => Promise.reject(toApiError(err)),
 );
-
-export function isCanceledError(e: unknown): e is ApiError {
-  return !!(e && typeof e === 'object' && (e as any).isCanceled === true);
-}

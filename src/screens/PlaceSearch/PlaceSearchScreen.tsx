@@ -1,12 +1,7 @@
 import { useAppContext, useDirectionsContext, usePlacesContext } from '@contexts';
 import { MapStackScreenProps } from '@navigation/tabs/MapStack';
-import {
-  getGeocodeData,
-  getPlaceSuggestionsData,
-  getReverseGeocodeData,
-  isCanceledError,
-  type ApiError,
-} from '@services';
+import { getGeocodeData, getPlaceSuggestionsData, getReverseGeocodeData } from '@services';
+import type { ApiError } from '@services/api/http';
 import { Place, type TravelMode } from '@types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
@@ -36,9 +31,7 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
 
   const lastSuggestQ = useRef('');
   const lastSearchQ = useRef('');
-  const abortSearchRef = useRef<AbortController | null>(null);
-  const abortSuggestRef = useRef<AbortController | null>(null);
-  const abortReverseRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
 
   const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
@@ -69,10 +62,14 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
 
   const sections = useMemo<Section[]>(() => {
     const s: Section[] = [];
-    if (showResults) s.push({ title: 'Resultados', kind: 'results', data: results });
-    else if (showSuggestions)
+    if (showResults) {
+      s.push({ title: 'Resultados', kind: 'results', data: results });
+    } else if (showSuggestions) {
       s.push({ title: 'Sugestões', kind: 'suggestions', data: suggestions });
-    if (recentPlaces.length > 0) s.push({ title: 'Recentes', kind: 'recents', data: recentPlaces });
+    }
+    if (recentPlaces.length > 0) {
+      s.push({ title: 'Recentes', kind: 'recents', data: recentPlaces });
+    }
     return s;
   }, [showResults, showSuggestions, results, suggestions, recentPlaces]);
 
@@ -82,24 +79,22 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
       setResults([]);
       return;
     }
+
+    setLoading(true);
+    lastSearchQ.current = q;
+
     try {
-      abortSearchRef.current?.abort();
-      abortSearchRef.current = new AbortController();
-      setLoading(true);
-
-      lastSearchQ.current = q;
-
-      const place = await getGeocodeData(q, { signal: abortSearchRef.current.signal });
+      const place = await getGeocodeData(q);
 
       if (lastSearchQ.current !== q) return;
+
+      if (!mountedRef.current) return;
 
       setResults(place ? [place] : []);
     } catch (e) {
       const err = e as ApiError;
 
-      if (isCanceledError(err)) return;
-
-      if (__DEV__)
+      if (__DEV__) {
         console.warn('[place-search] geocode error', {
           message: err.message,
           status: err.status,
@@ -107,10 +102,15 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
           endpoint: err.endpoint,
           details: err.details,
         });
+      }
 
-      setResults([]);
+      if (mountedRef.current) {
+        setResults([]);
+      }
     } finally {
-      setLoading(false);
+      if (mountedRef.current) {
+        setLoading(false);
+      }
     }
   }, [trimmed]);
 
@@ -120,27 +120,24 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
       setSuggestions([]);
       return;
     }
+
     let cancelled = false;
+
     const t = setTimeout(async () => {
+      setLoadingSuggest(true);
+      lastSuggestQ.current = q;
+
       try {
-        abortSuggestRef.current?.abort();
-        abortSuggestRef.current = new AbortController();
-        setLoadingSuggest(true);
+        const placeSuggestions = await getPlaceSuggestionsData(q);
 
-        lastSuggestQ.current = q;
-
-        const placeSuggestions = await getPlaceSuggestionsData(q, {
-          signal: abortSuggestRef.current.signal,
-        });
-
-        if (!cancelled && lastSuggestQ.current === q) setSuggestions(placeSuggestions ?? []);
+        if (!cancelled && lastSuggestQ.current === q) {
+          setSuggestions(placeSuggestions ?? []);
+        }
       } catch (e) {
         const err = e as ApiError;
 
-        if (isCanceledError(err)) return;
-
         if (!cancelled) {
-          if (__DEV__)
+          if (__DEV__) {
             console.warn('[place-search] suggestions error', {
               message: err.message,
               status: err.status,
@@ -148,12 +145,16 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
               endpoint: err.endpoint,
               details: err.details,
             });
+          }
           setSuggestions([]);
         }
       } finally {
-        if (!cancelled) setLoadingSuggest(false);
+        if (!cancelled) {
+          setLoadingSuggest(false);
+        }
       }
     }, 250);
+
     return () => {
       cancelled = true;
       clearTimeout(t);
@@ -165,9 +166,16 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
       if (target === 'origin') setOrigin(place);
       else setDestination(place);
 
-      if (place.id !== 'user-location') await addRecent({ ...place, timestamp: Date.now() });
+      if (place.id !== 'user-location') {
+        await addRecent({ ...place, timestamp: Date.now() });
+      }
 
-      const patch: Partial<{ origin: Place; destination: Place; travelMode: TravelMode }> = {};
+      const patch: Partial<{
+        origin: Place;
+        destination: Place;
+        travelMode: TravelMode;
+      }> = {};
+
       const mode = carry?.travelMode as TravelMode | undefined;
 
       if (target === 'origin') {
@@ -175,12 +183,19 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
         if (carry?.otherPlace) patch.destination = carry.otherPlace;
       } else {
         patch.destination = place;
+
         const originWhenUserLoc = carry?.useUserLocationAsOrigin
-          ? (carry?.otherPlace ?? userLocPlace)
+          ? carry?.otherPlace ?? userLocPlace
           : carry?.otherPlace;
-        if (originWhenUserLoc) patch.origin = originWhenUserLoc;
+
+        if (originWhenUserLoc) {
+          patch.origin = originWhenUserLoc;
+        }
       }
-      if (mode) patch.travelMode = mode;
+
+      if (mode) {
+        patch.travelMode = mode;
+      }
 
       setDraft(patch);
 
@@ -189,7 +204,10 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
       const hasBoth = Boolean(finalOrigin && finalDestination);
 
       if (hasBoth) {
-        navigation.navigate('MapScreen', { confirmStart: true, source: 'DirectionsFlow' } as any);
+        navigation.navigate('MapScreen', {
+          confirmStart: true,
+          source: 'DirectionsFlow',
+        } as any);
       } else {
         navigation.navigate('MapStack', {
           screen: 'DirectionsScreen',
@@ -216,21 +234,18 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     if (!userLocation) return;
 
     let enriched: Partial<Place> = {};
+
     try {
-      abortReverseRef.current?.abort();
-      abortReverseRef.current = new AbortController();
+      const rg = await getReverseGeocodeData(userLocation.latitude, userLocation.longitude);
 
-      const rg = await getReverseGeocodeData(userLocation.latitude, userLocation.longitude, {
-        signal: abortReverseRef.current.signal,
-      });
-
-      enriched = { address: rg?.address ?? '', description: rg?.description ?? 'Seu Local' };
+      enriched = {
+        address: rg?.address ?? '',
+        description: rg?.description ?? 'Seu Local',
+      };
     } catch (e) {
       const err = e as ApiError;
 
-      if (isCanceledError(err)) return;
-
-      if (__DEV__)
+      if (__DEV__) {
         console.warn('[place-search] reverse geocode error', {
           message: err.message,
           status: err.status,
@@ -238,6 +253,7 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
           endpoint: err.endpoint,
           details: err.details,
         });
+      }
     }
 
     const p: Place = {
@@ -250,11 +266,20 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
 
     setOrigin(p);
 
-    const patch: Partial<{ origin: Place; destination: Place; travelMode: TravelMode }> = {
+    const patch: Partial<{
+      origin: Place;
+      destination: Place;
+      travelMode: TravelMode;
+    }> = {
       origin: p,
     };
-    if (carry?.otherPlace) patch.destination = carry.otherPlace;
-    if (carry?.travelMode) patch.travelMode = carry.travelMode as TravelMode;
+
+    if (carry?.otherPlace) {
+      patch.destination = carry.otherPlace;
+    }
+    if (carry?.travelMode) {
+      patch.travelMode = carry.travelMode as TravelMode;
+    }
 
     setDraft(patch);
 
@@ -262,7 +287,10 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
     const hasBoth = Boolean(patch.origin && finalDestination);
 
     if (hasBoth) {
-      navigation.navigate('MapScreen', { confirmStart: true, source: 'DirectionsFlow' } as any);
+      navigation.navigate('MapScreen', {
+        confirmStart: true,
+        source: 'DirectionsFlow',
+      } as any);
     } else {
       navigation.navigate('MapStack', {
         screen: 'DirectionsScreen',
@@ -279,22 +307,24 @@ export default function PlaceSearchScreen({ navigation, route }: Props) {
   ]);
 
   const placeholder = target === 'origin' ? 'Informe o ponto de partida' : 'Informe o destino';
+
   const emptyTitle = searching
     ? trimmed
       ? `Sem resultados para "${trimmed}"`
       : 'Nenhum resultado'
     : 'Nenhum recente';
+
   const emptyDescription = searching
     ? 'Tente outro termo ou verifique a ortografia.'
     : 'Endereços selecionados aparecerão aqui.';
+
   const iconForSection = (kind: SectionKind) =>
     kind === 'results' ? 'map-marker' : kind === 'suggestions' ? 'magnify' : 'history';
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      abortSearchRef.current?.abort();
-      abortSuggestRef.current?.abort();
-      abortReverseRef.current?.abort();
+      mountedRef.current = false;
     };
   }, []);
 

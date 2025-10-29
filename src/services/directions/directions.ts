@@ -122,7 +122,6 @@ async function loadOccurrencesCorridor(
   origin: Place,
   destination: Place,
   points = 5,
-  signal?: AbortSignal,
 ): Promise<Occurrence[]> {
   const { getOccurrencesHotspotsData } = await import('@services');
 
@@ -136,12 +135,13 @@ async function loadOccurrencesCorridor(
     //const lat = origin.latitude + i * latStep;
     //const lng = origin.longitude + i * lonStep;
 
-    //calls.push(getOccurrencesHotspotsData(lat, lng, { signal }));
+    /*calls.push(getOccurrencesHotspotsData(lat, lng, {
+      timeout: 20000,
+    }));*/
 
     calls.push(
       getOccurrencesHotspotsData({
         timeout: 20000,
-        signal,
       }),
     );
   }
@@ -195,7 +195,6 @@ export async function fetchRouteGoogle({
   origin,
   destination,
   travelMode,
-  signal,
   occurrences,
   risk,
 }: FetchRouteGoogleArgs): Promise<{
@@ -227,7 +226,7 @@ export async function fetchRouteGoogle({
   });
 
   const url = `https://maps.googleapis.com/maps/api/directions/json?${params.toString()}`;
-  const resp = await fetch(url, { signal });
+  const resp = await fetch(url);
 
   if (!resp.ok) {
     throw new Error(`Google Directions falhou: ${resp.status} ${resp.statusText}`);
@@ -241,7 +240,7 @@ export async function fetchRouteGoogle({
 
   let occ = occurrences ?? [];
   if (r.enabled && !occ.length) {
-    occ = await loadOccurrencesCorridor(origin, destination, r.occurrenceSamplePoints, signal);
+    occ = await loadOccurrencesCorridor(origin, destination, r.occurrenceSamplePoints);
   }
 
   const candidates: Candidate[] = [];

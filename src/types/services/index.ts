@@ -111,7 +111,7 @@ export interface ReviewRatings {
 
 export interface ReviewRequest {
   ratings: ReviewRatings;
-  comment: string | null;
+  comment: string;
 }
 
 export interface ReviewResponse {
@@ -133,7 +133,6 @@ export interface FetchRouteGoogleArgs {
   origin: Place;
   destination: Place;
   travelMode: TravelMode;
-  signal?: AbortSignal;
   occurrences?: Occurrence[];
   risk?: RiskOptions;
 }

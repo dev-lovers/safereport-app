@@ -1,6 +1,7 @@
 import { usePublishEvent } from '@contexts';
 import { ProfileStackScreenProps } from '@navigation/tabs/ProfileStack';
-import { isCanceledError, submitReview, type ApiError } from '@services';
+import { submitReview } from '@services';
+import type { ApiError } from '@services/api/http';
 import { ReviewRequest } from '@types';
 import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -40,7 +41,10 @@ function RatingBar({ value, onChange, options }: RatingBarProps) {
     <View
       style={[
         styles.ratingBar,
-        { borderColor: colors.outlineVariant ?? colors.outline, backgroundColor: colors.surface },
+        {
+          borderColor: colors.outlineVariant ?? colors.outline,
+          backgroundColor: colors.surface,
+        },
       ]}
     >
       {options.map((opt, i) => {
@@ -86,8 +90,9 @@ export default function FeedbackScreen({ navigation }: Props) {
   const [comment, setComment] = useState('');
   const [sending, setSending] = useState(false);
   const [commentFocused, setCommentFocused] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
+
   const scrollRef = useRef<ScrollView>(null);
+  const mountedRef = useRef(true);
 
   const canSend = useMemo(
     () => !!mapRating && !!routesRating && !!portalRating,
@@ -111,24 +116,24 @@ export default function FeedbackScreen({ navigation }: Props) {
   );
 
   const handleSend = useCallback(async () => {
-    const payload = {
+    const payload: ReviewRequest = {
       ratings: {
         map: toRating(mapRating!),
         routes: toRating(routesRating!),
         reportPortal: toRating(portalRating!),
       },
-      comment: comment.trim() || null,
-    } satisfies ReviewRequest;
+      comment: comment.trim(),
+    };
+
+    setSending(true);
 
     try {
-      abortRef.current?.abort();
-      abortRef.current = new AbortController();
-      setSending(true);
-
-      await submitReview(payload, { signal: abortRef.current.signal });
+      await submitReview(payload);
 
       Keyboard.dismiss();
       publish({ type: 'toast', message: 'Obrigado pelo feedback!' });
+
+      if (!mountedRef.current) return;
 
       setMapRating(null);
       setRoutesRating(null);
@@ -136,9 +141,8 @@ export default function FeedbackScreen({ navigation }: Props) {
       setComment('');
     } catch (e) {
       const err = e as ApiError;
-      if (isCanceledError(err)) return;
 
-      if (__DEV__)
+      if (__DEV__) {
         console.warn('[feedback] submit error', {
           message: err.message,
           status: err.status,
@@ -146,13 +150,16 @@ export default function FeedbackScreen({ navigation }: Props) {
           endpoint: err.endpoint,
           details: err.details,
         });
+      }
 
       publish({
         type: 'toast',
         message: 'Não foi possível enviar sua avaliação. Tente novamente.',
       });
     } finally {
-      setSending(false);
+      if (mountedRef.current) {
+        setSending(false);
+      }
     }
   }, [mapRating, routesRating, portalRating, comment, publish]);
 
@@ -165,7 +172,10 @@ export default function FeedbackScreen({ navigation }: Props) {
   }, [publish]);
 
   useEffect(() => {
-    return () => abortRef.current?.abort();
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   const scrollToBottom = useCallback(() => {
@@ -179,7 +189,9 @@ export default function FeedbackScreen({ navigation }: Props) {
     scrollToBottom();
   }, [scrollToBottom]);
 
-  const handleCommentBlur = useCallback(() => setCommentFocused(false), []);
+  const handleCommentBlur = useCallback(() => {
+    setCommentFocused(false);
+  }, []);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -197,13 +209,21 @@ export default function FeedbackScreen({ navigation }: Props) {
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.select({ ios: 'padding', android: 'height' })}
-        keyboardVerticalOffset={Platform.select({ ios: 64, android: 0 }) as number}
+        keyboardVerticalOffset={
+          Platform.select({
+            ios: 64,
+            android: 0,
+          }) as number
+        }
       >
         <ScrollView
           ref={scrollRef}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.select({ ios: 'interactive', android: 'on-drag' })}
+          keyboardDismissMode={Platform.select({
+            ios: 'interactive',
+            android: 'on-drag',
+          })}
           onContentSizeChange={() => {
             if (commentFocused) scrollToBottom();
           }}
@@ -296,7 +316,12 @@ export default function FeedbackScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { flex: 1 },
-  scrollContent: { paddingHorizontal: 16, paddingVertical: 20, paddingBottom: 28, flexGrow: 1 },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingVertical: 20,
+    paddingBottom: 28,
+    flexGrow: 1,
+  },
   card: { marginBottom: 16 },
   cardContent: { paddingTop: 4, alignItems: 'stretch' },
   ratingBar: {
@@ -313,7 +338,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ratingDivider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch' },
+  ratingDivider: {
+    width: StyleSheet.hairlineWidth,
+    alignSelf: 'stretch',
+  },
   ratingLabel: { letterSpacing: 0.25 },
   textInput: { marginBottom: 16 },
   buttonRow: { flexDirection: 'row', alignItems: 'center' },

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getReverseGeocodeData, isCanceledError, type ApiError } from '@services';
+import { getReverseGeocodeData } from '@services';
+import type { ApiError } from '@services/api/http';
 import { Place, PlacesContextData, type Result } from '@types';
 import React, {
   createContext,
@@ -44,47 +45,70 @@ export const PlacesProvider = ({ children }: { children: ReactNode }) => {
   const [selectedDestination, setSelectedDestination] = useState<Place | null>(null);
   const [recents, setRecents] = useState<Place[]>([]);
   const [hydrated, setHydrated] = useState(false);
+
   const mutatedRef = useRef(false);
   const seededRef = useRef(false);
-  const abortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
+
   const { userLocation } = useAppContext();
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     (async () => {
       try {
         const raw = await AsyncStorage.getItem(RECENTS_KEY);
-        if (!raw) return;
+        if (!raw) {
+          setHydrated(true);
+          return;
+        }
 
         const parsed: unknown = JSON.parse(raw);
+
         if (!Array.isArray(parsed)) {
           await AsyncStorage.removeItem(RECENTS_KEY);
+          setHydrated(true);
           return;
         }
 
         const valid = parsed.filter(isValidPlace);
-        setRecents(prev => (mutatedRef.current ? prev : valid));
+
+        if (!mutatedRef.current) {
+          if (mountedRef.current) {
+            setRecents(valid);
+          }
+        }
 
         if (valid.length !== parsed.length) {
           try {
             await AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(valid));
-          } catch {}
+          } catch {
+            /* ignore persist errors silently */
+          }
         }
       } catch (e) {
         if (__DEV__) console.error('Erro ao carregar locais recentes:', e);
         try {
           await AsyncStorage.removeItem(RECENTS_KEY);
-        } catch {}
+        } catch {
+          /* ignore */
+        }
       } finally {
-        setHydrated(true);
+        if (mountedRef.current) {
+          setHydrated(true);
+        }
       }
     })();
   }, []);
 
   useEffect(() => {
     if (!userLocation) return;
-
     if (seededRef.current) return;
-
     if (selectedOrigin || selectedDestination) return;
 
     seededRef.current = true;
@@ -97,16 +121,15 @@ export const PlacesProvider = ({ children }: { children: ReactNode }) => {
       longitude: userLocation.longitude,
     };
 
-    setSelectedOrigin(minimal);
+    if (mountedRef.current) {
+      setSelectedOrigin(minimal);
+    }
 
     (async () => {
-      abortRef.current?.abort();
-      abortRef.current = new AbortController();
-
       try {
-        const p = await getReverseGeocodeData(userLocation.latitude, userLocation.longitude, {
-          signal: abortRef.current.signal,
-        });
+        const p = await getReverseGeocodeData(userLocation.latitude, userLocation.longitude);
+
+        if (!mountedRef.current) return;
 
         setSelectedOrigin((prev: Place | null): Place | null => {
           if (prev?.id !== 'user-location') return prev;
@@ -121,8 +144,6 @@ export const PlacesProvider = ({ children }: { children: ReactNode }) => {
       } catch (e) {
         const err = e as ApiError;
 
-        if (isCanceledError(err)) return;
-
         if (__DEV__)
           console.warn('Reverse geocode falhou:', {
             message: err.message,
@@ -133,8 +154,6 @@ export const PlacesProvider = ({ children }: { children: ReactNode }) => {
           });
       }
     })();
-
-    return () => abortRef.current?.abort();
   }, [userLocation, selectedOrigin, selectedDestination]);
 
   const setOrigin = useCallback((p: Place | null) => {
@@ -158,14 +177,21 @@ export const PlacesProvider = ({ children }: { children: ReactNode }) => {
       const prev = recents;
       const next = addRecentSafe(prev, p);
       mutatedRef.current = true;
-      setRecents(next);
+
+      if (mountedRef.current) {
+        setRecents(next);
+      }
 
       try {
         await AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(next));
         return { ok: true };
       } catch (e) {
         if (__DEV__) console.error('Erro ao persistir locais recentes:', e);
-        setRecents(prev);
+
+        if (mountedRef.current) {
+          setRecents(prev);
+        }
+
         return {
           ok: false,
           code: 'PERSISTENCE',
@@ -181,14 +207,21 @@ export const PlacesProvider = ({ children }: { children: ReactNode }) => {
       const prev = recents;
       const next = prev.filter(x => x.id !== id);
       mutatedRef.current = true;
-      setRecents(next);
+
+      if (mountedRef.current) {
+        setRecents(next);
+      }
 
       try {
         await AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(next));
         return { ok: true };
       } catch (e) {
         if (__DEV__) console.error('Erro ao remover recente:', e);
-        setRecents(prev);
+
+        if (mountedRef.current) {
+          setRecents(prev);
+        }
+
         return {
           ok: false,
           code: 'PERSISTENCE',
@@ -202,13 +235,21 @@ export const PlacesProvider = ({ children }: { children: ReactNode }) => {
   const clearRecents = useCallback(async (): Promise<Result<'PERSISTENCE'>> => {
     const prev = recents;
     mutatedRef.current = true;
-    setRecents([]);
+
+    if (mountedRef.current) {
+      setRecents([]);
+    }
+
     try {
       await AsyncStorage.removeItem(RECENTS_KEY);
       return { ok: true };
     } catch (e) {
       if (__DEV__) console.error('Erro ao limpar recentes:', e);
-      setRecents(prev);
+
+      if (mountedRef.current) {
+        setRecents(prev);
+      }
+
       return {
         ok: false,
         code: 'PERSISTENCE',

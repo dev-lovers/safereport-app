@@ -52,7 +52,6 @@ const DirectionsContext = createContext<DirectionsContextData | null>(null);
 export const DirectionsProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const [state, dispatch] = useReducer(reducer, initialState);
 
-  const inFlight = useRef<AbortController | null>(null);
   const seq = useRef(0);
 
   const setDraft = useCallback((patch: Partial<DraftRoute>) => {
@@ -64,16 +63,11 @@ export const DirectionsProvider: React.FC<React.PropsWithChildren> = ({ children
   }, []);
 
   const end = useCallback(() => {
-    inFlight.current?.abort();
-    inFlight.current = null;
     dispatch({ type: 'END' });
   }, []);
 
   const calculate = useCallback(
     async (origin: Place, destination: Place, travelMode: DraftRoute['travelMode']) => {
-      inFlight.current?.abort();
-      const controller = new AbortController();
-      inFlight.current = controller;
       const mySeq = ++seq.current;
       dispatch({ type: 'CALCULATING' });
 
@@ -82,7 +76,6 @@ export const DirectionsProvider: React.FC<React.PropsWithChildren> = ({ children
           origin,
           destination,
           travelMode: travelMode ?? 'car',
-          signal: controller.signal,
           // Opcional: pode-se passar ocorrências aqui se já estiver na memória
           // occurrences,
           risk: {
@@ -109,13 +102,10 @@ export const DirectionsProvider: React.FC<React.PropsWithChildren> = ({ children
 
         dispatch({ type: 'STARTED', active });
       } catch (e: any) {
-        if (e?.name === 'AbortError') return;
         dispatch({
           type: 'SET_ERROR',
           message: e?.message ?? 'Falha ao calcular rota (Google Directions).',
         });
-      } finally {
-        if (inFlight.current === controller) inFlight.current = null;
       }
     },
     [],

@@ -3,12 +3,19 @@ import { useAppContext, useDirectionsContext, usePublishEvent } from '@contexts'
 import { useRouteDeviation, useRouteFlow } from '@hooks';
 import { MapStackScreenProps } from '@navigation/tabs/MapStack';
 import { useFocusEffect } from '@react-navigation/native';
-import { getOccurrencesData, isCanceledError, type ApiError } from '@services';
+import { getOccurrencesData } from '@services';
+import type { ApiError } from '@services/api/http';
 import { Occurrence, Place } from '@types';
 import * as Device from 'expo-device';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE, Region, type LatLng } from 'react-native-maps';
+import MapView, {
+  Marker,
+  Polyline,
+  PROVIDER_GOOGLE,
+  type LatLng,
+  type Region,
+} from 'react-native-maps';
 import {
   ActivityIndicator,
   Appbar,
@@ -21,14 +28,42 @@ import {
   useTheme,
 } from 'react-native-paper';
 
-type Props = MapStackScreenProps<'MapScreen'>;
-
 const DEFAULT_DELTAS = { latitudeDelta: 0.08, longitudeDelta: 0.08 };
 const FIT_PADDING = { top: 100, right: 60, bottom: 220, left: 60 };
 
+const FALLBACK_REGION: Region = {
+  latitude: -14.235004,
+  longitude: -51.92528,
+  latitudeDelta: 25,
+  longitudeDelta: 25,
+};
+
+function clamp(v: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, v));
+}
+
+function fmtDistance(m?: number) {
+  if (!m && m !== 0) return '';
+  if (m < 1000) return `${Math.round(m)} m`;
+  return `${(m / 1000).toFixed(1)} km`;
+}
+
+function fmtDuration(s?: number) {
+  if (!s && s !== 0) return '';
+  const min = Math.round(s / 60);
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const rm = min % 60;
+  return `${h} h ${rm} min`;
+}
+
+type Props = MapStackScreenProps<'MapScreen'>;
+
 export default function MapScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
+
   const { userLocation, permissionStatus, lastLocError, fetchUserLocation } = useAppContext();
+
   const {
     draft,
     active,
@@ -39,6 +74,7 @@ export default function MapScreen({ navigation, route }: Props) {
     recalculateFrom,
     isActive,
   } = useDirectionsContext();
+
   const publish = usePublishEvent();
   const { endFlow, clearDraftIfCancelledOnFocus } = useRouteFlow();
 
@@ -47,7 +83,6 @@ export default function MapScreen({ navigation, route }: Props) {
   const suppressDirty = useRef(false);
   const seqRef = useRef(0);
   const didFetchOnMount = useRef(false);
-  const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
   const userLocRef = useRef(userLocation);
 
@@ -55,15 +90,10 @@ export default function MapScreen({ navigation, route }: Props) {
   const [markersLoading, setMarkersLoading] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [selectedOccurrence, setSelectedOccurrence] = useState<Occurrence | null>(null);
-  const [currentRegion, setCurrentRegion] = useState<Region>({
-    latitude: -14.235004,
-    longitude: -51.92528,
-    latitudeDelta: 25,
-    longitudeDelta: 25,
-  });
+  const [currentRegion, setCurrentRegion] = useState<Region>(FALLBACK_REGION);
+  const [currentCam, setCurrentCam] = useState<Region | null>(null);
   const [shouldShowZoomControls, setShouldShowZoomControls] = useState(false);
   const [showConfirm, setShowConfirm] = useState<boolean>(false);
-  const [currentCam, setCurrentCam] = useState<Region | null>(null);
 
   const origin = draft.origin;
   const destination = draft.destination;
@@ -75,11 +105,6 @@ export default function MapScreen({ navigation, route }: Props) {
   const confirmStartParam = route.params?.confirmStart === true;
   const hasBothEnds = Boolean(origin && destination);
 
-  const fallbackRegion: Region = useMemo(
-    () => ({ latitude: -14.235004, longitude: -51.92528, latitudeDelta: 25, longitudeDelta: 25 }),
-    [],
-  );
-
   const region: Region = useMemo(() => {
     if (userLocation) {
       return {
@@ -88,12 +113,10 @@ export default function MapScreen({ navigation, route }: Props) {
         ...DEFAULT_DELTAS,
       };
     }
-    return fallbackRegion;
-  }, [userLocation?.latitude, userLocation?.longitude, fallbackRegion]);
+    return FALLBACK_REGION;
+  }, [userLocation?.latitude, userLocation?.longitude]);
 
-  const initialRegion: Region = userLocation ? region : fallbackRegion;
-
-  const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+  const initialRegion: Region = userLocation ? region : FALLBACK_REGION;
 
   useEffect(() => {
     userLocRef.current = userLocation;
@@ -104,6 +127,7 @@ export default function MapScreen({ navigation, route }: Props) {
     if (!loc) return;
 
     const { latitude, longitude } = loc;
+
     const isValid =
       Number.isFinite(latitude) &&
       Number.isFinite(longitude) &&
@@ -111,24 +135,24 @@ export default function MapScreen({ navigation, route }: Props) {
       latitude <= 90 &&
       longitude >= -180 &&
       longitude <= 180;
+
     if (!isValid) {
-      if (__DEV__) console.warn('[occurrences] invalid coords', { latitude, longitude });
+      if (__DEV__) {
+        console.warn('[occurrences] invalid coords', { latitude, longitude });
+      }
       return;
     }
 
     const mySeq = ++seqRef.current;
     setMarkersLoading(true);
 
-    abortRef.current?.abort();
-    abortRef.current = new AbortController();
-
     try {
       const data = await getOccurrencesData(latitude, longitude, {
         timeout: 20000,
-        signal: abortRef.current.signal,
       });
 
       if (!mountedRef.current || mySeq !== seqRef.current) return;
+
       setOccurrences(data);
 
       publish({
@@ -138,20 +162,20 @@ export default function MapScreen({ navigation, route }: Props) {
             ? 'Nenhuma ocorrência recente no momento.'
             : 'Ocorrências atualizadas com sucesso.',
       });
-    } catch (e) {
+    } catch (err) {
       if (!mountedRef.current || mySeq !== seqRef.current) return;
 
-      const err = e as ApiError;
-      if (isCanceledError(err)) return;
+      const apiErr = err as ApiError;
 
-      if (__DEV__)
+      if (__DEV__) {
         console.warn('[occurrences] error', {
-          message: err.message,
-          status: err.status,
-          code: err.code,
-          endpoint: err.endpoint,
-          details: err.details,
+          message: apiErr.message,
+          status: apiErr.status,
+          code: apiErr.code,
+          endpoint: apiErr.endpoint,
+          details: apiErr.details,
         });
+      }
 
       publish({
         type: 'dialog',
@@ -160,7 +184,9 @@ export default function MapScreen({ navigation, route }: Props) {
         actions: [{ label: 'Tentar novamente', onPress: fetchOccurrences }],
       });
     } finally {
-      if (mountedRef.current && mySeq === seqRef.current) setMarkersLoading(false);
+      if (mountedRef.current && mySeq === seqRef.current) {
+        setMarkersLoading(false);
+      }
     }
   }, [publish]);
 
@@ -168,21 +194,6 @@ export default function MapScreen({ navigation, route }: Props) {
     (p: Place): LatLng => ({ latitude: p.latitude, longitude: p.longitude }),
     [],
   );
-
-  const fmtDistance = (m?: number) => {
-    if (!m && m !== 0) return '';
-    if (m < 1000) return `${Math.round(m)} m`;
-    return `${(m / 1000).toFixed(1)} km`;
-  };
-
-  const fmtDuration = (s?: number) => {
-    if (!s && s !== 0) return '';
-    const min = Math.round(s / 60);
-    if (min < 60) return `${min} min`;
-    const h = Math.floor(min / 60);
-    const rm = min % 60;
-    return `${h} h ${rm} min`;
-  };
 
   const fitToRoute = useCallback((coords: LatLng[]) => {
     if (!mapRef.current || !coords?.length) return;
@@ -202,6 +213,7 @@ export default function MapScreen({ navigation, route }: Props) {
     if (!userLocRef.current) {
       await fetchUserLocation();
     }
+
     const latest = userLocRef.current;
     if (!latest) {
       publish({ type: 'toast', message: 'Não foi possível obter sua localização.' });
@@ -292,7 +304,6 @@ export default function MapScreen({ navigation, route }: Props) {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      abortRef.current?.abort();
     };
   }, []);
 
@@ -310,27 +321,41 @@ export default function MapScreen({ navigation, route }: Props) {
       const p = origin ?? destination!;
       suppressDirty.current = true;
       mapRef.current.animateToRegion(
-        { latitude: p.latitude, longitude: p.longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 },
+        {
+          latitude: p.latitude,
+          longitude: p.longitude,
+          latitudeDelta: 0.02,
+          longitudeDelta: 0.02,
+        },
         800,
       );
     }
   }, [mapReady, active, origin, destination, coordsOf]);
 
   useEffect(() => {
-    if (confirmStartParam && hasBothEnds) setShowConfirm(true);
+    if (confirmStartParam && hasBothEnds) {
+      setShowConfirm(true);
+    }
   }, [confirmStartParam, hasBothEnds]);
 
   useEffect(() => {
     if (!lastLocError) return;
-    publish({ type: 'toast', message: lastLocError.message || 'Falha ao obter sua localização.' });
+    publish({
+      type: 'toast',
+      message: lastLocError.message || 'Falha ao obter sua localização.',
+    });
   }, [lastLocError, publish]);
 
   useEffect(() => {
-    if (lastError) publish({ type: 'toast', message: String(lastError) });
+    if (lastError) {
+      publish({ type: 'toast', message: String(lastError) });
+    }
   }, [lastError, publish]);
 
   useEffect(() => {
-    if (active?.coords?.length) fitToRoute(active.coords);
+    if (active?.coords?.length) {
+      fitToRoute(active.coords);
+    }
   }, [active, fitToRoute]);
 
   useRouteDeviation({
@@ -361,7 +386,10 @@ export default function MapScreen({ navigation, route }: Props) {
         {destination && (
           <Marker
             identifier="destination"
-            coordinate={{ latitude: destination.latitude, longitude: destination.longitude }}
+            coordinate={{
+              latitude: destination.latitude,
+              longitude: destination.longitude,
+            }}
             title={destination.description || 'Destino'}
             description={destination.address}
           />
@@ -414,7 +442,10 @@ export default function MapScreen({ navigation, route }: Props) {
           {showActive && activeOrigin && (
             <Marker
               identifier="active-origin"
-              coordinate={{ latitude: activeOrigin.latitude, longitude: activeOrigin.longitude }}
+              coordinate={{
+                latitude: activeOrigin.latitude,
+                longitude: activeOrigin.longitude,
+              }}
               title={activeOrigin.description || 'Origem'}
               description={activeOrigin.address}
             />
@@ -471,12 +502,18 @@ export default function MapScreen({ navigation, route }: Props) {
           <Card
             style={[
               styles.zoomRail,
-              { backgroundColor: colors.elevation?.level2 ?? colors.surface },
+              {
+                backgroundColor: colors.elevation?.level2 ?? colors.surface,
+              },
             ]}
             elevation={2}
           >
             <Card.Content
-              style={{ paddingVertical: 0, paddingHorizontal: 0, alignItems: 'center' }}
+              style={{
+                paddingVertical: 0,
+                paddingHorizontal: 0,
+                alignItems: 'center',
+              }}
             >
               <IconButton
                 mode="contained"
@@ -557,15 +594,27 @@ export default function MapScreen({ navigation, route }: Props) {
       </Portal>
       {!!active && (
         <View pointerEvents="box-none" style={styles.navPanel}>
-          <Card style={{ backgroundColor: colors.elevation?.level2 ?? colors.surface }}>
+          <Card
+            style={{
+              backgroundColor: colors.elevation?.level2 ?? colors.surface,
+            }}
+          >
             <Card.Content>
               <Text variant="titleMedium" style={{ marginBottom: 4, color: colors.onSurface }}>
                 Navegação
               </Text>
+
               <Text style={{ marginBottom: 8, color: colors.onSurface }}>
                 {fmtDistance(active?.distanceMeters)} • {fmtDuration(active?.durationSeconds)}
               </Text>
-              <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
+
+              <View
+                style={{
+                  flexDirection: 'row',
+                  gap: 8,
+                  justifyContent: 'flex-end',
+                }}
+              >
                 <Button
                   onPress={handleRecalculate}
                   loading={status === 'calculating'}
@@ -591,22 +640,38 @@ export default function MapScreen({ navigation, route }: Props) {
           onDismiss={handleCancelStart}
           contentContainerStyle={[
             styles.confirm,
-            { backgroundColor: colors.elevation?.level2 ?? colors.surface },
+            {
+              backgroundColor: colors.elevation?.level2 ?? colors.surface,
+            },
           ]}
         >
           <Text
             variant="titleMedium"
-            style={{ color: colors.onSurface, textAlign: 'center', marginBottom: 8 }}
+            style={{
+              color: colors.onSurface,
+              textAlign: 'center',
+              marginBottom: 8,
+            }}
           >
             Confirmar início da rota
           </Text>
           <Text
             variant="titleSmall"
-            style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}
+            style={{
+              color: colors.onSurfaceVariant,
+              textAlign: 'center',
+            }}
           >
             Você tem origem e destino definidos. Deseja iniciar a navegação?
           </Text>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, justifyContent: 'flex-end' }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              gap: 8,
+              marginTop: 16,
+              justifyContent: 'flex-end',
+            }}
+          >
             <Button onPress={handleCancelStart}>Cancelar</Button>
             <Button mode="contained" onPress={handleConfirmStart}>
               Iniciar
@@ -676,5 +741,9 @@ const styles = StyleSheet.create({
     zIndex: 2,
     elevation: 2,
   },
-  confirm: { marginHorizontal: 20, padding: 16, borderRadius: 12 },
+  confirm: {
+    marginHorizontal: 20,
+    padding: 16,
+    borderRadius: 12,
+  },
 });
